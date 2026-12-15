@@ -977,7 +977,8 @@ async function findGist(){for(let p=1;p<=10;p++){const l=await gh('?per_page=100
  sy.base=at;return g.id;}
 async function remote(){const g=await gh('/'+sy.gist);const f=g.files&&g.files[GFILE];if(!f)return null;
  let c=f.content;if(f.truncated)c=await (await fetch(f.raw_url,{cache:'no-store'})).text();return JSON.parse(c);}
-function newer(c){return c&&c.at&&(c.poolsV||1)>=2&&c.at>(sy.base||0);}
+/* гист берём, если его писали после нашей последней синхронизации или он просто новее локального сейва */
+function newer(c){return c&&c.at&&(c.poolsV||1)>=2&&(c.at>(sy.base||0)||c.at>(S.at||0));}
 function fail(e){cloud='err';const m=e&&e.message||String(e);syErr=m==='401'?'Токен не подходит или отозван.':m==='404'?'Гист не найден.':'Ошибка: '+m+'.';
  if(e&&e.message==='404'){delete sy.gist;delete sy.base;sySave();}}
 function loadLocal(){try{const j=localStorage.getItem(KEY);if(j)return JSON.parse(j);}catch(e){}return null;}
@@ -991,7 +992,8 @@ async function push(){if(!sy.tok||!ready)return;if(writing){dirty=true;return;}w
    await gh('/'+sy.gist,{method:'PATCH',body});sy.base=at;sySave();}
   cloud='cloud';syErr='';sy.last=Date.now();sySave();}catch(e){fail(e);}
  writing=false;renderFoot();if(dirty){dirty=false;push();}}
-function adopt(s){S=G.migrate(s);if(S.migrated){delete S.migrated;save();}}
+/* принятый сейв сразу пишем на диск, не трогая метку at: иначе при следующем запуске с диска встанет старая игра */
+function adopt(s){S=G.migrate(s);if(S.migrated){delete S.migrated;save();}else{try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}}}
 /* true, если сейв подменён гистом */
 async function pull(){if(!sy.tok||writing)return false;let got=false;
  try{if(!sy.gist){sy.gist=await findGist();sySave();}
