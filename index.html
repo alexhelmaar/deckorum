@@ -978,7 +978,7 @@ async function findGist(){for(let p=1;p<=10;p++){const l=await gh('?per_page=100
 async function remote(){const g=await gh('/'+sy.gist);const f=g.files&&g.files[GFILE];if(!f)return null;
  let c=f.content;if(f.truncated)c=await (await fetch(f.raw_url,{cache:'no-store'})).text();return JSON.parse(c);}
 function newer(c){return c&&c.at&&(c.poolsV||1)>=2&&c.at>(sy.base||0);}
-function fail(e){cloud='err';syErr=e&&e.message==='401'?'Токен не подходит или отозван.':e&&e.message==='404'?'Гист не найден.':'';
+function fail(e){cloud='err';const m=e&&e.message||String(e);syErr=m==='401'?'Токен не подходит или отозван.':m==='404'?'Гист не найден.':'Ошибка: '+m+'.';
  if(e&&e.message==='404'){delete sy.gist;delete sy.base;sySave();}}
 function loadLocal(){try{const j=localStorage.getItem(KEY);if(j)return JSON.parse(j);}catch(e){}return null;}
 function save(){S.at=Date.now();try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}
@@ -989,7 +989,7 @@ async function push(){if(!sy.tok||!ready)return;if(writing){dirty=true;return;}w
   if(newer(c)){adopt(c);sy.base=c.at;sySave();ui.hint='Подтянут сейв с другого устройства.';tick();}
   else{const at=S.at,body=JSON.stringify({files:{[GFILE]:{content:JSON.stringify(S)}}});
    await gh('/'+sy.gist,{method:'PATCH',body});sy.base=at;sySave();}
-  cloud='cloud';syErr='';}catch(e){fail(e);}
+  cloud='cloud';syErr='';sy.last=Date.now();sySave();}catch(e){fail(e);}
  writing=false;renderFoot();if(dirty){dirty=false;push();}}
 function adopt(s){S=G.migrate(s);if(S.migrated){delete S.migrated;save();}}
 /* true, если сейв подменён гистом */
@@ -997,7 +997,7 @@ async function pull(){if(!sy.tok||writing)return false;let got=false;
  try{if(!sy.gist){sy.gist=await findGist();sySave();}
   const c=await remote();
   if(newer(c)){adopt(c);sy.base=c.at;sySave();got=true;}
-  cloud='cloud';syErr='';ready=true;
+  cloud='cloud';syErr='';ready=true;sy.last=Date.now();sySave();
   if(S.at>(sy.base||0))save();}catch(e){fail(e);if(e&&e.message!=='401')ready=true;}
  return got;}
 function tick(){const lines=G.sync(S);if(lines.length)save();render();}
@@ -1094,7 +1094,7 @@ function cfgHTML(){const nh=nightH();
  ${['c','u','r'].map(k=>{const [a,b]=G.QUOTA[k],q=G.clampQuota(S.quota);return `<div class="qrow"><label for="q_${k}">${TL[k]}</label><output id="o_${k}">${q[k]}</output><input type="range" id="q_${k}" min="${a}" max="${b}" step="1" value="${q[k]}"></div>`;}).join('')}
  <label for="ps">Лавка отдыха: «название | цена»</label><textarea id="ps">${esc(S.shop.map(x=>x.n+' | '+x.p).join('\n'))}</textarea>
  <div class="row"><button class="btn pri" data-act="savecfg">Сохранить</button></div><p class="note">Крутилки действуют со следующего дня; текущий забег не перезапускается.</p></section>
- <section class="sec"><h2>Синхронизация</h2>${sy.tok?`<p class="note" id="foot"></p><div class="row"><button class="btn" data-act="gpull">↻ Обновить сейчас</button><button class="btn red" data-act="gunsync">Отключить</button></div>`
+ <section class="sec"><h2>Синхронизация</h2>${sy.tok?`<p class="note" id="foot"></p><p class="note" id="sydiag"></p><div class="row"><button class="btn" data-act="gpull">↻ Обновить сейчас</button><button class="btn red" data-act="gunsync">Отключить</button></div>`
   :`<p class="note">Чтобы игра была одна на телефоне и компьютере, сейв хранится в секретном Gist на GitHub. Нужен токен с доступом только к Gist: <a href="https://github.com/settings/tokens/new?scopes=gist&amp;description=Deckorum" target="_blank" rel="noopener">создать токен</a> (срок — «No expiration», галочка только <b>gist</b>), затем вставить его сюда. На каждом устройстве — один раз.</p>
   <label for="gtok">Токен GitHub</label><input id="gtok" type="password" autocomplete="off" placeholder="ghp_…"><div class="row"><button class="btn pri" data-act="gsync">Подключить</button></div>
   <p class="note">Если сейв уже есть в гисте, он заменит игру на этом устройстве.</p><p class="note" id="foot"></p>`}</section>
@@ -1110,7 +1110,9 @@ function render(){const r=S.run,done=r.tasks.filter(t=>t.done).length;
  $('tabs').innerHTML=[['battle','⚔️ Бой'],['tasks',`📋 Задания ${done}/${r.tasks.length}`],['shop','🪙 Лавка'],['cfg','⚙️']].map(([k,l])=>`<button class="${ui.tab===k?'on':''}" data-tab="${k}"${k==='cfg'?' aria-label="Настройки"':''}>${l}</button>`).join('');
  if(ui.tab==='battle')layoutHand();
  renderFoot();renderModal();}
-function renderFoot(){const f=$('foot');if(f)f.textContent=cloud==='cloud'?'✓ Синхронизировано через GitHub.':cloud==='wait'?'Синхронизация…':cloud==='err'?(syErr||'GitHub недоступен')+' Пока сохраняется только на этом устройстве.':'Сохраняется только на этом устройстве.';}
+function renderFoot(){const g=$('sydiag');
+ if(g)g.textContent=sy.tok?'Последняя связь с GitHub: '+(sy.last?new Date(sy.last).toLocaleString('ru-RU'):'ещё не было')+' · загружен: забег '+S.run.n+', день '+(S.run.day+1)+', 🪙 '+S.gold+' · метки '+(S.at||0)%1e6+' / '+(sy.base||0)%1e6+' · гист '+(sy.gist||'—').slice(0,6):'';
+ const f=$('foot');if(f)f.textContent=cloud==='cloud'?'✓ Синхронизировано через GitHub.':cloud==='wait'?'Синхронизация…':cloud==='err'?(syErr||'GitHub недоступен')+' Пока сохраняется только на этом устройстве.':'Сохраняется только на этом устройстве.';}
 
 function heroHTML(){const r=S.run,mh=G.maxHp(S),f=G.fx(S),lock=G.bossFight(S),pw=G.pwText(r.pw);
  return `<h3>⚔️ Латник <span class="sub">· забег ${r.n}</span></h3><p>❤️ ${r.hp}/${mh} · 🛡️ ${r.block}${r.str+f.str?` · 💪 ${r.str+f.str}`:''}${f.dex?` · 🤸 ${f.dex}`:''}</p>
