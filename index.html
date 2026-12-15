@@ -1,0 +1,1238 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Deckorum</title>
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#15131b">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="claude:search" content="Карточная игра-задачник в тёмном фэнтези: реальные дела дают карты, картами герой-латник бьёт трёх врагов, ночью враги бьют в ответ. Похоже на рогалик-декбилдер в духе Slay the Spire, совмещённый с трекером привычек вроде Habitica. Забег длится четыре недели и заканчивается боссом.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Philosopher:wght@400;700&family=PT+Sans:wght@400;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: тёмное подземелье, игра, а не офисный трекер; коротко и по-игровому.
+   IDEA: стол картёжника в подземелье — враги сверху, рука веером снизу, задания на отдельной вкладке.
+   PICTURE: само поле боя — три врага-карточки с намерениями и веер руки.
+   COLOUR and TYPE: ночной камень #15131b, кровь #c2412d, сталь #3f7cc4, золото #d9a52b; Philosopher + PT Sans.
+   LAYOUT: один экран на всю высоту без прокрутки: статус, враги, герой, рука-веер со стопками; вкладки снизу. */
+:root{color-scheme:dark;--bg:#15131b;--panel:#1f1c27;--panel2:#292535;--ink:#ece6d8;--dim:#a49cae;--line:#3a3448;
+--atk:#c2412d;--skl:#3f7cc4;--pow:#c9962a;--cur:#6b4290;--gold:#e2b23c;--hp:#d0463a;--blk:#5d9be0;--ok:#5fae6a}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:radial-gradient(120% 60% at 50% 0,#262131 0,var(--bg) 60%) fixed;color:var(--ink);font:16px/1.4 "PT Sans",system-ui,sans-serif;overflow:hidden}
+h2,h3,.ttl{font-family:Philosopher,Georgia,serif;font-weight:700;margin:0}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;min-height:40px}
+button:focus-visible,textarea:focus-visible,select:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+#app{height:100vh;height:100dvh;max-width:560px;margin:0 auto;display:flex;flex-direction:column}
+.sub{color:var(--dim);font-size:13px}
+/* статус сверху */
+.hud{flex:none;display:flex;align-items:center;gap:5px;padding:8px 8px 6px}
+.hud .ttl{font-size:16px;flex:1 1 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pill{display:inline-flex;align-items:center;gap:3px;background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:0 8px;font-size:14px;font-weight:700;min-height:32px;white-space:nowrap}
+button.pill{min-height:32px}
+.pill.tok{background:var(--gold);color:#241a05;border-color:transparent}
+/* середина */
+.main{flex:1 1 auto;overflow:auto;position:relative}
+.main.battle{overflow:hidden;display:flex;flex-direction:column;isolation:isolate}
+.pad{padding:4px 12px 16px}
+.warn{margin:0 10px 6px;padding:5px 10px;border-radius:10px;background:#5a1f1a;border:1px solid #8a3128;font-size:13px}
+.foes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;padding:0 8px}
+.foe{position:relative;background:linear-gradient(#2a2535,#1c1924);border:1px solid var(--line);border-radius:12px;padding:6px 5px 6px;text-align:center;transition:transform .15s,border-color .15s}
+.foe.tgt{border-color:var(--gold);box-shadow:0 0 0 2px #e2b23c66;cursor:pointer}
+.foe.tgt:hover{transform:translateY(-2px)}
+.foe.elite{border-color:#8a5cb8}.foe.boss{border-color:var(--hp)}
+.foe .em{font-size:32px;line-height:1.1;filter:drop-shadow(0 3px 3px #0008)}
+.foe .nm{font-family:Philosopher,serif;font-weight:700;font-size:13px;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.intent{font-size:12.5px;font-weight:700;background:#0006;border-radius:7px;padding:3px 4px;margin-bottom:4px;line-height:1.2}
+.hpb{position:relative;height:16px;border-radius:8px;background:#0007;overflow:hidden;margin-top:4px}
+.hpb>i{display:block;height:100%;background:var(--hp);transition:width .3s}
+.hpb>b{position:absolute;inset:0;font-size:11.5px;line-height:16px;text-shadow:0 1px 2px #000}
+.blk{position:absolute;left:2px;top:1px;z-index:1;background:var(--blk);color:#071426;border-radius:6px;font:700 11px/14px "PT Sans";padding:0 4px}
+.chips{display:flex;flex-wrap:wrap;gap:3px;justify-content:center;margin-top:4px;font-size:11.5px}
+.chip{background:#0006;border-radius:6px;padding:1px 5px}
+.herobar{display:block;width:calc(100% - 16px);margin:6px 8px 0;text-align:left;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:6px 10px}
+.herobar .row1{display:flex;align-items:center;gap:8px}
+.herobar .who{font-family:Philosopher,serif;font-weight:700;font-size:15px;white-space:nowrap}
+.herobar .hpb{flex:1;margin:0;height:18px}.herobar .hpb>b{line-height:18px;font-size:12.5px}
+.herobar .open{color:var(--dim);font-size:13px;white-space:nowrap}
+.herobar .chips{justify-content:flex-start;margin-top:4px}
+.chip.pw{background:#c9962a2e;border:1px solid #c9962a66}.chip.hb{background:#3fa5a02a;border:1px solid #3fa5a066}
+.hint{flex:none;margin:6px 12px 0;font-size:13px;color:var(--dim);min-height:18px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.hint.now{color:var(--gold)}
+.spacer{flex:1 1 0;min-height:0;overflow:hidden;margin:2px 8px 0;padding:2px 4px;font-size:12.5px;color:#a49cae99;display:grid;align-content:start;gap:1px;text-align:left;width:calc(100% - 16px)}
+.spacer>div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.spacer .more{color:var(--dim);font-size:11.5px}
+/* рука веером */
+.handzone{position:relative;height:206px;flex:none}.handzone.two{height:284px}
+.hand{position:absolute;inset:16px 0 50px}
+.hand>.sub{text-align:center;margin:40px 20px 0}
+.card{position:absolute;bottom:0;left:50%;width:90px;height:128px;margin-left:-45px;border-radius:9px;padding:0;border:2px solid #000;
+ background:#2a2433;box-shadow:0 4px 10px #000c;transform-origin:50% 130%;transition:transform .18s,box-shadow .18s;display:flex;flex-direction:column;overflow:hidden;text-align:center;min-height:0}
+.card .frame{position:absolute;inset:3px;border-radius:6px;border:2px solid #6a6475;pointer-events:none}
+.r-u .frame{border-color:#3fb5ad}.r-r .frame{border-color:var(--gold)}.r-x .frame{border-color:#8a5cb8}
+.card .cn{font:700 11px/1.1 Philosopher,serif;padding:6px 5px 2px 18px;min-height:26px;display:flex;align-items:center;justify-content:center}
+.card .art{height:30px;margin:0 8px;border-radius:5px;display:grid;place-items:center;font-size:21px;background:radial-gradient(#ffffff22,#0004)}
+.card .ty{font-size:9.5px;color:#ddd;opacity:.8;margin-top:2px}
+.card .tx{font-size:10.5px;line-height:1.15;padding:2px 5px 6px;flex:1;display:flex;align-items:center;justify-content:center;overflow:hidden}
+.card .uses{position:absolute;left:-3px;top:-3px;width:24px;height:24px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#ffe9a0,#c98a1a);color:#2a1a02;font:700 12px/22px Philosopher,serif;border:2px solid #000;z-index:1}
+.card.t-atk{background:linear-gradient(#5a2a24,#2d1a1c)}.card.t-skl{background:linear-gradient(#24405e,#1a2232)}.card.t-pow{background:linear-gradient(#5e4a1c,#2c2416)}.card.t-curse{background:linear-gradient(#3a2550,#1c1428)}
+.card.up .cn{color:#9ef0a0}
+.card .tx b.buff{color:#7dff8a}.card .tx b.nerf{color:#ff7a6a}
+.card.no{filter:saturate(.4) brightness(.75)}
+.card.sel{box-shadow:0 0 0 3px var(--gold),0 10px 24px #000}
+.zoom.two{bottom:292px}.zoom{position:absolute;left:8px;bottom:214px;z-index:8;display:flex;gap:8px;align-items:flex-end;pointer-events:none}
+.zoom .card{position:relative;left:auto;bottom:auto;margin:0;width:140px;height:200px;transform:none;pointer-events:auto}
+.zoom .card .cn{font-size:14px;min-height:36px;padding-left:24px}.zoom .card .art{height:48px;font-size:34px}.zoom .card .ty{font-size:12px}.zoom .card .tx{font-size:13.5px;line-height:1.22;padding:4px 8px 8px}
+.zoom .card .uses{width:34px;height:34px;font-size:17px;line-height:30px}
+.zoom .msg{pointer-events:auto;max-width:190px;background:#0c0a12ee;border:1px solid #ffffff2a;border-radius:10px;padding:8px 10px;font-size:14px}
+.zoom .msg .btn{margin-top:6px;width:100%}
+.bottom{position:absolute;left:0;right:0;bottom:4px;height:44px;display:flex;justify-content:space-between;align-items:center;gap:6px;padding:0 8px;z-index:6;pointer-events:none}
+.bottom>*{pointer-events:auto}
+.pile{background:#0c0a12dd;border:1px solid #ffffff2a;border-radius:10px;padding:0 9px;font-size:13px;font-weight:700;min-height:40px;white-space:nowrap}
+.night{flex:1;text-align:center;background:linear-gradient(#3a2f6a,#221a46);border:1px solid #7a6acc;border-radius:12px;padding:3px 6px;font:700 14px/1.15 Philosopher,serif;white-space:nowrap}
+.night .sub{font:12px "PT Sans",sans-serif;display:block;color:#c9c0ee}
+/* вкладки снизу */
+.tabs{flex:none;display:flex;background:#100e15ee;border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+.tabs button{flex:1;font-weight:700;color:var(--dim);font-size:14px;min-height:50px;padding:0 2px}
+.tabs button.on{color:var(--gold);box-shadow:inset 0 2px 0 var(--gold)}
+/* списки и формы */
+.sec{margin-top:12px}
+.sec>h2,.pad>h2{font-size:19px;margin:6px 0 8px;display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap}
+.tasks{display:grid;gap:6px}
+.task{display:flex;align-items:center;gap:10px;background:var(--panel);border:1px solid var(--line);border-left:5px solid #6a6475;border-radius:10px;padding:5px 6px 5px 12px}
+.task.r-u{border-left-color:#3fa5a0}.task.r-r{border-left-color:var(--gold)}
+.task .nm{flex:1}
+.task.done .nm{text-decoration:line-through;color:var(--dim)}
+.btn{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:0 14px;font-weight:700;min-height:44px}
+.btn.pri{background:var(--gold);color:#241a05;border-color:transparent}
+.btn.red{background:#5a1f1a;border-color:#8a3128}
+.btn:disabled{opacity:.4;cursor:default}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.list{display:grid;gap:6px;margin-top:8px}
+.li{display:flex;gap:10px;align-items:center;justify-content:space-between;background:var(--panel2);border-radius:10px;padding:6px 10px}
+.li .nm{flex:1}
+.price{color:var(--gold);font-weight:700;white-space:nowrap}
+.slot{display:flex;gap:10px;align-items:center;background:var(--panel2);border-radius:10px;padding:6px 10px}
+.slot .e{font-size:26px;width:34px;text-align:center}
+.powers{margin-top:8px;padding:8px 12px;border-radius:10px;background:#c9962a22;border:1px solid #c9962a66;font-size:14px}
+textarea{width:100%;min-height:120px;background:#0005;color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:8px;font:16px/1.4 "PT Sans",sans-serif}
+label{display:block;font-weight:700;margin:12px 0 4px}
+select{font:16px "PT Sans",sans-serif;min-height:44px;background:var(--panel2);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:0 10px}
+.log{font-size:14px;color:var(--dim);display:grid;gap:2px;margin-top:6px}
+.note{font-size:13px;color:var(--dim);margin-top:6px}
+/* окна */
+.modal{position:fixed;inset:0;background:#000b;display:flex;align-items:flex-end;justify-content:center;z-index:100}
+.sheet{background:#1b1626;border:1px solid var(--line);border-top:2px solid #4a3a6a;border-radius:18px 18px 0 0;width:100%;max-width:560px;max-height:88vh;max-height:88dvh;overflow:auto;padding:14px 14px calc(18px + env(safe-area-inset-bottom))}
+.sheet h3{font-size:21px;margin-bottom:6px}
+.sheet p{margin:6px 0}
+.cardrow{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin:10px 0}
+.cardrow .card{position:relative;left:auto;bottom:auto;margin:0;width:112px;height:160px}
+.cardrow .card .cn{font-size:12.5px;min-height:32px}.cardrow .card .art{height:36px;font-size:26px}.cardrow .card .tx{font-size:12px}
+.choices{display:flex;flex-direction:column;gap:8px;margin-top:10px}
+@media (max-height:700px){.foe .em{font-size:26px}.handzone{height:196px}.zoom{bottom:204px}.handzone.two{height:266px}.zoom.two{bottom:274px}}
+.seg{display:flex;gap:4px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:3px;margin:0 0 10px}
+.seg button,.seg label{flex:1;text-align:center;border-radius:9px;font-weight:700;color:var(--dim);min-height:38px;display:flex;align-items:center;justify-content:center;cursor:pointer;margin:0;font-size:14px}
+.seg .on,.seg input:checked+span{color:#241a05}.seg .on{background:var(--gold)}
+.seg label{position:relative}.seg input{position:absolute;opacity:0;pointer-events:none}.seg label span{display:flex;align-items:center;justify-content:center;width:100%;height:100%;border-radius:9px}.seg input:checked+span{background:var(--gold)}
+.seg input:focus-visible+span{outline:2px solid var(--gold)}
+.tli{width:100%;text-align:left;display:flex;gap:8px;align-items:center;background:var(--panel);border:1px solid var(--line);border-left:5px solid #6a6475;border-radius:10px;padding:6px 10px;min-height:44px}
+.tli.r-u{border-left-color:#3fa5a0}.tli.r-r{border-left-color:var(--gold)}.tli .nm{flex:1}
+.badge{font-size:12px;background:#0006;border-radius:6px;padding:1px 6px;white-space:nowrap}
+.tgl{display:flex;align-items:center;gap:12px;background:var(--panel2);border-radius:10px;padding:8px 12px;margin:8px 0 0;font-weight:400;cursor:pointer}
+.tgl input{width:22px;height:22px;accent-color:var(--gold);flex:none}.tgl b{display:block}
+input[type=search],input[type=text]{width:100%;font:16px "PT Sans",sans-serif;min-height:44px;background:#0005;color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:0 10px}
+.qrow{display:grid;grid-template-columns:1fr auto;align-items:center;gap:4px 10px;margin-top:10px}.qrow label{margin:0}.qrow output{font:700 20px Philosopher,serif;color:var(--gold);min-width:28px;text-align:right}
+.qrow input{grid-column:1/3;width:100%;accent-color:var(--gold);height:28px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div id="app"><header class="hud" id="hud"><span class="sub">Загрузка…</span></header><main class="main" id="main"></main><nav class="tabs" id="tabs"></nav></div>
+<div id="modal"></div>
+
+<script id="logic">
+var G = (function(){
+const RUN_DAYS = 28, BASE_HP = 70, HAND = 7, BOSS_DAYS = 3;
+/* Карты латника по мотивам StS2 (личная тестовая версия; названия из игры — временно).
+   Правило переноса: «этот ход» → до ночи или на следующую атаку; «в начале хода» → за каждое выполненное задание;
+   энергия → использования выбранной карте; «стоит меньше / бесплатно» → не тратит использование; X → фиксированное число.
+   t: atk атака, skl приём, pow талант (до ночи), curse. r: s старт, c обычная, u необычная, r редкая.
+   x: одноразовая (сжигается после розыгрыша). Прочность: стартовые 3 использования, награды 2, x — 1. */
+const CARDS = {
+ strike:{n:'Strike',e:'⚔️',t:'atk',r:'s',tg:1,dmg:6,up:{dmg:9}},
+ defend:{n:'Defend',e:'🛡️',t:'skl',r:'s',blk:5,up:{blk:8}},
+ bash:{n:'Bash',e:'🔨',t:'atk',r:'s',tg:1,dmg:8,vuln:2,up:{dmg:10,vuln:3}},
+
+ anger:{n:'Anger',e:'😠',t:'atk',r:'c',tg:1,dmg:6,clone:1,up:{dmg:8}},
+ armaments:{n:'Armaments',e:'⚒️',t:'skl',r:'c',blk:5,upHand:1,up:{upHand:2}},
+ bloodwall:{n:'Blood Wall',e:'🩸',t:'skl',r:'c',hp:2,blk:16,up:{blk:20}},
+ bodyslam:{n:'Body Slam',e:'🐏',t:'atk',r:'c',tg:1,dmg:0,bs:1,up:{dmg:4}},
+ breakthrough:{n:'Breakthrough',e:'💢',t:'atk',r:'c',all:1,hp:1,dmg:9,up:{dmg:13}},
+ cinder:{n:'Cinder',e:'🔥',t:'atk',r:'c',tg:1,dmg:18,burnRnd:1,up:{dmg:24}},
+ havoc:{n:'Havoc',e:'🌪️',t:'skl',r:'c',havoc:1,up:{havoc:2}},
+ headbutt:{n:'Headbutt',e:'🤕',t:'atk',r:'c',tg:1,dmg:9,top:1,up:{dmg:12}},
+ ironwave:{n:'Iron Wave',e:'🔰',t:'atk',r:'c',tg:1,dmg:5,blk:5,up:{dmg:7,blk:7}},
+ moltenfist:{n:'Molten Fist',e:'🌋',t:'atk',r:'c',tg:1,dmg:10,dblVuln:1,x:1,up:{dmg:14}},
+ perfected:{n:'Perfected Strike',e:'🗡️',t:'atk',r:'c',tg:1,dmg:6,pst:2,up:{pst:3}},
+ pommel:{n:'Pommel Strike',e:'🪓',t:'atk',r:'c',tg:1,dmg:9,draw:1,up:{dmg:10,draw:2}},
+ setup:{n:'Setup Strike',e:'🎯',t:'atk',r:'c',tg:1,dmg:7,next:3,up:{dmg:9,next:4}},
+ shrug:{n:'Shrug It Off',e:'🤷',t:'skl',r:'c',blk:8,draw:1,up:{blk:11}},
+ boomerang:{n:'Sword Boomerang',e:'🪃',t:'atk',r:'c',rnd:1,dmg:3,hits:3,up:{hits:4}},
+ taunt:{n:'Taunt',e:'🗯️',t:'skl',r:'c',tg:1,blk:6,vuln:1,up:{blk:7,vuln:2}},
+ thunderclap:{n:'Thunderclap',e:'⚡',t:'atk',r:'c',all:1,dmg:4,vulnAll:1,up:{dmg:7}},
+ tremble:{n:'Tremble',e:'😨',t:'skl',r:'c',tg:1,vuln:3,x:1,up:{vuln:4}},
+ truegrit:{n:'True Grit',e:'😬',t:'skl',r:'c',blk:7,burnRnd:1,up:{blk:9}},
+ twin:{n:'Twin Strike',e:'⚔️',t:'atk',r:'c',tg:1,dmg:5,hits:2,up:{dmg:7}},
+
+ ashen:{n:'Ashen Strike',e:'🌫️',t:'atk',r:'u',tg:1,dmg:6,ash:3,up:{ash:4}},
+ trance:{n:'Battle Trance',e:'🥁',t:'skl',r:'u',draw:3,noDraw:1,up:{draw:4}},
+ bloodletting:{n:'Bloodletting',e:'🩸',t:'skl',r:'u',hp:3,chg:2,up:{chg:3}},
+ bludgeon:{n:'Bludgeon',e:'🔨',t:'atk',r:'u',tg:1,dmg:32,up:{dmg:42}},
+ bully:{n:'Bully',e:'👊',t:'atk',r:'u',tg:1,dmg:4,bully:7,up:{bully:10}},
+ burnpact:{n:'Burning Pact',e:'🕯️',t:'skl',r:'u',burnRnd:1,draw:2,up:{draw:3}},
+ colossus:{n:'Colossus',e:'🗿',t:'skl',r:'u',blk:4,colossus:1,up:{blk:7}},
+ cruelty:{n:'Cruelty',e:'😈',t:'pow',r:'u',pw:{cruel:25},up:{pw:{cruel:50}}},
+ dismantle:{n:'Dismantle',e:'🔧',t:'atk',r:'u',tg:1,dmg:8,dismantle:1,up:{dmg:10}},
+ drum:{n:'Drum of Battle',e:'🪘',t:'skl',r:'u',draw:2,drum:2,up:{drum:3}},
+ evileye:{n:'Evil Eye',e:'👁️',t:'skl',r:'u',blk:8,eye:1,up:{blk:11}},
+ expect:{n:'Expect a Fight',e:'🤜',t:'skl',r:'u',blk:15,atkUses:3,up:{blk:20}},
+ feelnopain:{n:'Feel No Pain',e:'🧊',t:'pow',r:'u',pw:{burnBlk:3},up:{pw:{burnBlk:4}}},
+ fightme:{n:'Fight Me!',e:'🤺',t:'atk',r:'u',tg:1,dmg:5,hits:2,str:3,foeStr:1,up:{dmg:6,str:4}},
+ flamebarrier:{n:'Flame Barrier',e:'🔥',t:'skl',r:'u',blk:12,thorns:4,up:{blk:16,thorns:6}},
+ ritual:{n:'Forgotten Ritual',e:'📿',t:'skl',r:'u',ritual:3,x:1,up:{ritual:4}},
+ hemo:{n:'Hemokinesis',e:'🩸',t:'atk',r:'u',tg:1,hp:2,dmg:15,up:{dmg:20}},
+ howl:{n:'Howl from Beyond',e:'📯',t:'atk',r:'u',all:1,dmg:18,howl:1,up:{dmg:24}},
+ infernal:{n:'Infernal Blade',e:'🗡️',t:'skl',r:'u',infernal:1,x:1,up:{infUp:1}},
+ inferno:{n:'Inferno',e:'☄️',t:'pow',r:'u',pw:{taskHp:1,hpDmg:6},up:{pw:{taskHp:1,hpDmg:9}}},
+ inflame:{n:'Inflame',e:'💪',t:'pow',r:'u',str:2,up:{str:3}},
+ juggling:{n:'Juggling',e:'🤹',t:'pow',r:'u',pw:{juggle:1},up:{}},
+ pillage:{n:'Pillage',e:'💰',t:'atk',r:'u',tg:1,dmg:6,pillage:1,up:{dmg:9}},
+ rage:{n:'Rage',e:'😤',t:'skl',r:'u',pw:{atkBlk:3},up:{pw:{atkBlk:5}}},
+ rampage:{n:'Rampage',e:'🐗',t:'atk',r:'u',tg:1,dmg:10,rampage:5,up:{rampage:10}},
+ rupture:{n:'Rupture',e:'💔',t:'pow',r:'u',pw:{hpStr:1},up:{pw:{hpStr:2}}},
+ secondwind:{n:'Second Wind',e:'💨',t:'skl',r:'u',wind:5,up:{wind:7}},
+ spite:{n:'Spite',e:'😾',t:'atk',r:'u',tg:1,dmg:5,spite:2,up:{spite:3}},
+ stampede:{n:'Stampede',e:'🐎',t:'pow',r:'u',pw:{stampede:1},up:{}},
+ stomp:{n:'Stomp',e:'🥾',t:'atk',r:'u',all:1,dmg:12,stomp:1,up:{dmg:15}},
+ stonearmor:{n:'Stone Armor',e:'🪨',t:'pow',r:'u',plating:4,up:{plating:6}},
+ unrelenting:{n:'Unrelenting',e:'🏃',t:'atk',r:'u',tg:1,dmg:14,freeNext:1,up:{dmg:20}},
+ uppercut:{n:'Uppercut',e:'🥊',t:'atk',r:'u',tg:1,dmg:13,weak:1,vuln:1,up:{weak:2,vuln:2}},
+ vicious:{n:'Vicious',e:'🐺',t:'pow',r:'u',pw:{vicious:1},up:{pw:{vicious:2}}},
+ whirlwind:{n:'Whirlwind',e:'🌀',t:'atk',r:'u',all:1,dmg:5,hits:3,up:{dmg:8}},
+
+ aggression:{n:'Aggression',e:'👹',t:'pow',r:'r',pw:{aggro:1},up:{}},
+ barricade:{n:'Barricade',e:'🏰',t:'pow',r:'r',retain:1,up:{blk:6}},
+ brand:{n:'Brand',e:'♨️',t:'skl',r:'r',hp:1,burnRnd:1,str:1,up:{str:2}},
+ cascade:{n:'Cascade',e:'🌊',t:'skl',r:'r',cascade:2,up:{cascade:3}},
+ conflagration:{n:'Conflagration',e:'🔥',t:'atk',r:'r',all:1,dmg:2,hits:4,up:{hits:5}},
+ mantle:{n:'Crimson Mantle',e:'🧥',t:'pow',r:'r',pw:{taskHp:1,taskBlk:7},up:{pw:{taskHp:1,taskBlk:10}}},
+ embrace:{n:'Dark Embrace',e:'🌑',t:'pow',r:'r',pw:{burnDraw:1},up:{}},
+ demon:{n:'Demon Form',e:'😈',t:'pow',r:'r',pw:{taskStr:3},up:{pw:{taskStr:4}}},
+ dominate:{n:'Dominate',e:'👑',t:'skl',r:'r',tg:1,vuln:1,dominate:1,x:1,up:{vuln:2}},
+ feed:{n:'Feed',e:'🍖',t:'atk',r:'r',tg:1,dmg:10,feed:3,x:1,up:{dmg:12,feed:4}},
+ fiendfire:{n:'Fiend Fire',e:'👿',t:'atk',r:'r',tg:1,fiend:7,x:1,up:{fiend:10}},
+ hellraiser:{n:'Hellraiser',e:'🔱',t:'pow',r:'r',pw:{hell:1},up:{}},
+ impervious:{n:'Impervious',e:'🛡️',t:'skl',r:'r',blk:30,x:1,up:{blk:40}},
+ juggernaut:{n:'Juggernaut',e:'🦏',t:'pow',r:'r',pw:{blkDmg:6},up:{pw:{blkDmg:8}}},
+ mangle:{n:'Mangle',e:'🦴',t:'atk',r:'r',tg:1,dmg:20,mangle:10,up:{dmg:26,mangle:15}},
+ midnight:{n:'Midnight',e:'🌘',t:'atk',r:'r',tg:1,dmg:60,mid:12,up:{dmg:72}},
+ notyet:{n:'Not Yet',e:'✋',t:'skl',r:'r',heal:10,x:1,up:{heal:13}},
+ offering:{n:'Offering',e:'⚱️',t:'skl',r:'r',hp:6,chg:2,draw:3,x:1,up:{draw:5}},
+ onetwo:{n:'One-Two Punch',e:'✌️',t:'skl',r:'r',dbl:1,up:{}},
+ pactsend:{n:"Pact's End",e:'📜',t:'atk',r:'r',all:1,dmg:18,pact:3,up:{dmg:24}},
+ pyre:{n:'Pyre',e:'🏮',t:'pow',r:'r',pw:{taskChg:1},up:{pw:{taskChg:2}}},
+ stoke:{n:'Stoke',e:'🧯',t:'skl',r:'r',stoke:1,up:{stokeUp:1}},
+ tear:{n:'Tear Asunder',e:'🩻',t:'atk',r:'r',tg:1,dmg:5,tear:1,up:{dmg:7}},
+ thrash:{n:'Thrash',e:'🌪️',t:'atk',r:'r',tg:1,dmg:4,hits:2,thrash:1,up:{dmg:6}},
+ unmovable:{n:'Unmovable',e:'⛰️',t:'pow',r:'r',pw:{unmov:1},up:{}},
+
+ /* Карты под задачник (v0.6). ⚡ — заданий сегодня, 🌅 — до 12:00, 🔥 — дней подряд с 5+ заданиями.
+    habit — уклад: талант, который остаётся между ночами, пока жива серия. */
+ warmup:{n:'Warm-Up',e:'🤸',t:'atk',r:'c',tg:1,dmg:4,dmgMom:1,up:{dmg:6}},
+ catchbreath:{n:'Catch Your Breath',e:'😮‍💨',t:'skl',r:'c',blk:3,blkMom:1,up:{blk:5}},
+ dash:{n:'Dash',e:'💨',t:'atk',r:'c',tg:1,dmg:8,mDmg:5,up:{dmg:11,mDmg:6}},
+ earlybird:{n:'Early Bird',e:'🐦',t:'skl',r:'c',blk:5,mBlk:5,up:{blk:7,mBlk:7}},
+ habitc:{n:'Habit',e:'🔁',t:'atk',r:'c',tg:1,dmg:6,sDmg:4,up:{dmg:8,sDmg:6}},
+ checklist:{n:'Checklist',e:'✅',t:'pow',r:'c',pw:{taskBlk:2},up:{pw:{taskBlk:3}}},
+ morningplan:{n:'Morning Plan',e:'🗒️',t:'skl',r:'c',draw:1,mDraw:2,up:{draw:2}},
+ incentive:{n:'Incentive',e:'🎁',t:'skl',r:'c',rwN:4,up:{rwN:5}},
+ earlystrike:{n:'Early Strike',e:'🌄',t:'atk',r:'c',tg:1,dmg:5,vuln:1,mVulnB:1,up:{dmg:7}},
+ steadypace:{n:'Steady Pace',e:'🚶',t:'atk',r:'c',tg:1,dmg:5,blkMom:1,up:{dmg:7}},
+ coffee:{n:'Morning Coffee',e:'☕',t:'skl',r:'c',draw:1,mStr:2,up:{draw:2}},
+ hardlesson:{n:'Hard Lesson',e:'📚',t:'atk',r:'c',tg:1,dmg:7,hVuln:2,up:{dmg:10}},
+
+ promise:{n:'Promise',e:'🤞',t:'atk',r:'u',tg:1,dmg:12,hDmg:8,hVuln:2,up:{dmg:16,hDmg:10}},
+ flow:{n:'Flow',e:'🌊',t:'pow',r:'u',pw:{taskAll:3},up:{pw:{taskAll:4}}},
+ wallofchores:{n:'Wall of Chores',e:'🧱',t:'skl',r:'u',blkMul:2,blkMin:4,up:{blkMul:3}},
+ backlog:{n:'Clear the Backlog',e:'🧹',t:'atk',r:'u',all:1,dmg:0,backlog:4,up:{backlog:5}},
+ bounty:{n:'Bounty',e:'💰',t:'atk',r:'u',tg:1,dmg:10,bounty:1,up:{dmg:14}},
+ challenge:{n:'Challenge',e:'🧗',t:'skl',r:'u',chal:1,up:{chal:2}},
+ breather:{n:'Breather',e:'🍵',t:'skl',r:'u',heal:6,healMom:4,up:{heal:8,healMom:5}},
+ routine:{n:'Routine',e:'📅',t:'pow',r:'u',habit:{mBlk:4},up:{habit:{mBlk:6}}},
+ earlyriser:{n:'Early Riser',e:'⏰',t:'pow',r:'u',habit:{mDraw:1},up:{habit:{mDraw:1,mBlk:2}}},
+ snowball:{n:'Snowball',e:'☃️',t:'atk',r:'u',tg:1,dmg:6,momVuln:3,up:{dmg:8,momVuln:2}},
+ mritual:{n:'Morning Ritual',e:'🕯️',t:'pow',r:'u',habit:{mVulnAll:1},up:{habit:{mVulnAll:1,mBlk:3}}},
+ pressure:{n:'Pressure',e:'🗜️',t:'pow',r:'u',pw:{taskVuln:1},up:{pw:{taskVuln:2}}},
+ bonusround:{n:'Bonus Round',e:'🎰',t:'skl',r:'u',rwUp:1,up:{rwUp:1,rwN:4}},
+ crossoff:{n:'Cross It Off',e:'✏️',t:'skl',r:'u',burnRnd:1,coBlk:6,up:{coBlk:9}},
+
+ perfectday:{n:'Perfect Day',e:'🌟',t:'atk',r:'r',tg:1,dmg:10,perfect:40,up:{dmg:14,perfect:50}},
+ climax:{n:'Climax',e:'🎆',t:'atk',r:'r',tg:1,dmg:0,momMul:4,momMin:8,up:{momMul:5}},
+ ironstreak:{n:'Iron Streak',e:'⛓️',t:'pow',r:'r',habit:{streakDmg:2},up:{habit:{streakDmg:1}}},
+ goldenhands:{n:'Golden Hands',e:'🪙',t:'pow',r:'r',habit:{taskGold:1},up:{habit:{taskGold:2}}},
+ tireless:{n:'Tireless',e:'🔋',t:'pow',r:'r',pw:{taskUse:1},up:{pw:{taskUse:2}}},
+ mentor:{n:'Mentor',e:'🧙',t:'skl',r:'r',mentor:2,x:1,up:{mentor:3}},
+ feat:{n:'Feat',e:'🏆',t:'skl',r:'r',feat:3,x:1,up:{feat:4}},
+ unbroken:{n:'Unbroken',e:'💎',t:'atk',r:'r',tg:1,dmg:10,sPer:3,sCap:30,up:{dmg:14}},
+
+ distraction:{n:'Distraction',e:'📱',t:'curse',r:'x',unpl:1,curse:'Нельзя разыграть. Следующее выполненное задание не даёт карту — после этого проклятие уходит.'},
+ procrast:{n:'Procrastination',e:'🛋️',t:'curse',r:'x',unpl:1,curse:'Нельзя разыграть. Если к ночи в руке — каждый удар врага +3. Уходит, когда выполнено сложное задание.'},
+ fatigue:{n:'Fatigue',e:'🥱',t:'curse',r:'x',unpl:1,curse:'Нельзя разыграть, занимает место в руке. Уходит, когда за день выполнено 3+ заданий.'},
+ doubt:{n:'Сомнение',e:'🌀',t:'curse',r:'x',unpl:1}
+};
+/* Карты латника, убранные в v0.6 из наград: определения остаются для старых сохранений. */
+const LEGACY = new Set(['bloodwall','breakthrough','cinder','havoc','perfected','ashen','bloodletting','drum','evileye','expect','fightme','ritual','howl','infernal','inferno','juggling','rupture','secondwind','spite','stampede','stomp','aggression','brand','cascade','conflagration','mantle','embrace','hellraiser','midnight','notyet','onetwo','pactsend','pyre','stoke','tear','thrash','unmovable']);
+const CURSES = ['distraction','procrast','fatigue'];
+const STREAK_MIN = 5, HABITS_MAX = 3;
+const STARTER = ['strike','strike','strike','strike','strike','defend','defend','defend','defend','bash'];
+const GEAR = {
+ greatsword:{n:'Тяжёлый меч',s:'weapon',e:'🗡️',r:'c',fx:{str:1},d:'Сила +1: каждый удар атаки +1 урона'},
+ axe:{n:'Боевой топор',s:'weapon',e:'🪓',r:'u',fx:{first:8},d:'Первая атака за день +8 урона'},
+ maul:{n:'Кистень',s:'weapon',e:'⛓️',r:'u',fx:{vulnPlus:1},d:'Накладываете уязвимость — +1 заряд'},
+ headsman:{n:'Топор палача',s:'weapon',e:'🪓',r:'r',fx:{vulnMul:0.25},d:'Уязвимые враги получают +75% урона вместо +50%'},
+ guardhelm:{n:'Шлем стража',s:'helm',e:'⛑️',r:'c',fx:{mBlk:4},d:'Каждое утро +4 блока'},
+ hornhelm:{n:'Рогатый шлем',s:'helm',e:'🐂',r:'u',fx:{mVuln:1},d:'Каждое утро всем врагам +1 уязвимость'},
+ visor:{n:'Шлем с забралом',s:'helm',e:'🪖',r:'u',fx:{drawPlus:1},d:'Карты, которые дают взять, берут на 1 больше'},
+ clarity:{n:'Венец ясности',s:'helm',e:'👑',r:'r',fx:{hand:1},d:'+1 карта в утреннюю руку'},
+ chain:{n:'Кольчуга',s:'armor',e:'🦺',r:'c',fx:{dex:1},d:'Ловкость +1: каждая карта блока +1 блок'},
+ plate:{n:'Латы',s:'armor',e:'🛡️',r:'u',fx:{maxHp:12},d:'+12 к максимуму HP'},
+ ember:{n:'Тлеющий доспех',s:'armor',e:'🔥',r:'u',fx:{burnBlk:2},d:'Каждая сожжённая карта: +2 блока'},
+ bulwark:{n:'Зачарованная броня',s:'armor',e:'💠',r:'r',fx:{nightBlk:10},d:'Если к ночи нет блока — +10 блока до ударов'},
+ pilgrim:{n:'Сапоги паломника',s:'boots',e:'🥾',r:'c',fx:{mHeal:3},d:'Каждое утро +3 HP'},
+ hunter:{n:'Сапоги охотника',s:'boots',e:'👢',r:'u',fx:{killHeal:3},d:'Убили врага — +3 HP'},
+ dancer:{n:'Сапоги танцора',s:'boots',e:'🩰',r:'r',fx:{dex:2},d:'Ловкость +2'}
+};
+const SLOTS = {weapon:'Оружие',helm:'Шлем',armor:'Доспех',boots:'Сапоги'};
+/* Враги v0.7. Намерения: A удар, M серия (2 удара по 60%, у стаи 3), H тяжёлый удар ×2, D удар 70% + блок, C удар 60% + проклятие,
+   B удар 50% + всем +1 к атаке навсегда. Чистой защиты нет: каждый враг бьёт каждую ночь.
+   tr — особенность: enrage (каждый твой приём +1 к атаке), grow (+1 к атаке каждую ночь), thorns (атака по нему — 3 урона тебе),
+   shell (каждое утро блок; уязвимость его снимает), lazy (если сегодня ⚡ < 3 — бьёт вдвое), swarm (серия из 3 ударов),
+   guard (каждое утро даёт другим врагам блок). Новый враг приходит «новичком»: в первую ночь бьёт вполсилы, остальное работает. */
+const ENEMIES = {
+ weak:[{n:'Крыса',e:'🐀',p:'AAM'},{n:'Нетопырь',e:'🦇',p:'MA',tr:'grow'},{n:'Гадюка',e:'🐍',p:'AC'},{n:'Ёж',e:'🦔',p:'AD',tr:'thorns'},{n:'Ленивец',e:'🦥',p:'AH',tr:'lazy'}],
+ mid:[{n:'Волк',e:'🐺',p:'AM',tr:'grow'},{n:'Гоблин-шаман',e:'👺',p:'BAC',tr:'guard'},{n:'Скорпион',e:'🦂',p:'ADA',tr:'thorns'},{n:'Бешеный гоблин',e:'😡',p:'AAH',tr:'enrage'},{n:'Черепаха',e:'🐢',p:'DA',tr:'shell'}],
+ strong:[{n:'Вепрь',e:'🐗',p:'AAH',tr:'enrage'},{n:'Огр',e:'👹',p:'ABH',tr:'grow'},{n:'Голем',e:'🗿',p:'DAH',tr:'shell'},{n:'Осиный рой',e:'🐝',p:'MMA',tr:'swarm'},{n:'Болотная ведьма',e:'🧙',p:'CAB',tr:'lazy'}],
+ elite:[{n:'Рыцарь-скелет',e:'💀',p:'AMH',tr:'shell'},{n:'Дракончик',e:'🐉',p:'ACBH',tr:'grow'},{n:'Главарь разбойников',e:'🗡️',p:'AHM',tr:'enrage'}],
+ boss:[{n:'Король-лич',e:'☠️',p:'ACMBH',tr:'guard'}]
+};
+const TRAITS = {enrage:{l:'😤 ярость',d:'Каждый ваш приём — +1 к его атаке навсегда'},grow:{l:'📈 рост',d:'Каждую ночь, пока жив, +1 к атаке'},
+ thorns:{l:'🌵 шипы',d:'Каждая ваша атака по нему — 3 урона вам (блок поглощает)'},shell:{l:'🐚 панцирь',d:'Каждое утро получает блок; уязвимость снимает его'},
+ lazy:{l:'🦥 лень',d:'Если сегодня выполнено меньше 3 заданий — ночью бьёт вдвое'},swarm:{l:'🐝 стая',d:'Серия — 3 удара вместо 2'},
+ guard:{l:'🛡️ страж',d:'Каждое утро даёт другим врагам блок'}};
+const SICK = 0.5;
+const TIER = {weak:{hp:31,atk:3,g:8,l:'слабый'},mid:{hp:49,atk:5,g:14,l:'средний'},strong:{hp:71,atk:7,g:22,l:'сильный'},elite:{hp:114,atk:9,g:45,l:'элита'},boss:{hp:374,atk:13,g:0,l:'босс'}};
+const SLOT_TIER = ['weak','mid','strong'];
+const TASK_RW = {
+ c:{w:{c:100},l:'тривиальное'},
+ u:{w:{c:65,u:35},l:'лёгкое'},
+ r:{w:{u:65,r:35},l:'сложное'}
+};
+const DEFAULT_POOLS = {
+ c:["10 отжиманий — прямо сейчас, одним подходом.","2 подхода по 10 скручиваний.","Планка 45 секунд.","3 подтягивания или 3 негатива (медленный спуск).","Растяжка плеч и шеи, 5 минут.","15 ягодичных мостов.","Резинка: 15 тяг к поясу.","Разминка суставов утром, 5 минут.","20 отжиманий до обеда — сколько угодно подходов.","Супермен: 2 × 12.","Боковая планка: 30 сек на каждую сторону.","Пройти 5000 шагов.","Брось кубик (или рандом в телефоне): 1 — 10 отжиманий, 2 — 20 мостов, 3 — планка 45 с, 4 — супермен 15, 5 — резинка 15, 6 — всё сразу.","Сделай 10 отжиманий при свидетелях — пусть кто-то посчитает вслух.","Бой с тенью: 3 раунда по 30 секунд.","Выпить стакан воды сразу после пробуждения.","Полезный перекус вместо печенья/снеков.","Принять витамины.","Взвеситься утром и записать.","Колено: 5 минут упражнений ЛФК.","Съесть порцию овощей.","Прогулка 10 минут после еды.","Чай вместо перекуса.","Фрукт вместо десерта.","Белок в завтраке.","8 стаканов воды за день.","Почистить зубы утром и вечером.","Потанцуй под одну песню целиком. Никто не смотрит.","Стакан воды вместо первой чашки кофе.","Попробуй овощ или фрукт, который давно не ел (или никогда).","Закрыть все вкладки браузера к вечеру.","Почини одну раздражающую мелочь за 10 минут.","Одна «помидорка» (25 мин) фокуса.","Разобрать Downloads.","План на завтра: 3 главных пункта.","Inbox: разобрать входящие до нуля.","Настрой один шорткат или хоткей.","Сохрани одну полезную заметку/промпт в базу.","Очисти рабочий стол компьютера.","Обнови статусы в Monday.com.","Прочитай 3 процента книги.","Бэкап одного рабочего файла/проекта.","Сделай за 5 минут одну мелочь, которую откладывал неделю.","Удали 5 приложений с телефона, которыми не пользуешься.","Отпишись от 5 рассылок.","Почисти клавиатуру, мышь и экран.","Добавь одну песню в Songbook.","Скажи спасибо коллеге — конкретно за что.","Опубликуй сторис или короткую заметку.","Напиши человеку, с которым давно не общался.","10 минут Duolingo/карточек по сербскому.","10 минут английского: подкаст или статья.","Гитара 10 минут: разогрев и один рифф.","Выложи одну вещь на барахолку.","Сохрани 3 референса для будущего поста/проекта.","Ответь на все комментарии и сообщения в соцсетях.","Проведи рабочий созвон по делу, без воды.","3D: 15 минут скетча или разбора одного урока.","Скажи «нет» одной необязательной просьбе или встрече.","Сделай искренний комплимент незнакомому человеку (бариста, кассир).","Спроси сына, что было лучшего за день, — и дослушай до конца.","Весь день не смотри статистику соцсетей.","вынести мусор.","запустить или разобрать посудомойку.","погулять с собакой.","итоги дня — отметить сделанное, записать недостающее.","полить цветы / мелкий уход за домом.","протереть кухонные поверхности.","заправить кровать.","10 минут порядка в санузле.","убрать рабочий стол к вечеру.","разобрать одну полку или ящик.","10 минут порядка в гостиной.","10 минут порядка в спальне.","столовая — стол чистый.","пропылесосить одну комнату.","выброси всё просроченное из холодильника.","протри пыль на одной поверхности, до которой давно не доходили руки.","5 минут тишины: без экранов, без музыки. Просто сидеть.","Разминка каждые 2 часа работы (3 раза за день).","Встать и пройтись 5 минут каждый час до обеда.","Отжимания: максимум в одном подходе — запиши число.","Ужин до 20:00.","Экран выключен за 30 мин до сна.","Лечь до 23:30.","Закрой одну задачу-долгострой (любую, мелкую).","Запиши, что сегодня можно автоматизировать.","30 минут без мессенджеров во время работы.","Сыграй партию в любую настолку (хоть соло).","Позвони родным — просто так.","Сделай одно хорошее фото для соцсетей.","Встать до 8:00.","Холодная вода 30 секунд в конце душа.","приготовить одно блюдо."],
+ u:["Тренировка 20 минут: отжимания, мосты, планка, резинка — 3 круга.","Активность 30 минут: быстрая ходьба, велосипед, бассейн.","Отжимания: 5 подходов по максимуму−2, отдых 90 сек.","7000 шагов.","Мобильность 20 минут: бёдра, спина, плечи.","Резинка full body: 20 минут.","Лестница «пирамида» отжиманий: 1-2-3-4-5-4-3-2-1.","Кор 15 минут: планки, мёртвый жук, скручивания.","Подтягивания: 5 подходов по максимуму (или негативы).","Прогулка с собакой 45 минут активным шагом.","Устрой с сыном соревнование: кто больше отжиманий / мостов / секунд в планке.","Прогулка-разведка 40 минут по улицам, где ни разу не был.","3 минуты планки суммарно за день — любыми кусками.","Колено: полный комплекс ЛФК, 15 минут.","Дефицит калорий −500, всё записано.","Пульс в покое < 60 (по часам).","Сон 7+ часов (засчитывается по факту этой ночи).","Приготовь полезный обед и ужин дома.","Весь день: белок в каждом приёме пищи.","Прогулка 30 минут без телефона.","Никаких перекусов между приёмами пищи.","Лечь до 23:00.","Заготовь еду на завтра (ланчбокс / перекусы).","Попробуй новую тренировку с YouTube: йога или мобилити, 20 минут.","Последний час перед сном — только бумажная книга, без экранов.","Найди новый полезный рецепт и приготовь его.","Автоматизируй одну мелочь — 30 минут.","90 минут глубокой работы без мессенджеров.","Прочитай 7 процентов книги.","Выставить/проверить инвойсы.","Monday.com: все задачи и статусы актуальны, трекинг заполнен.","4 помидорки фокуса за день.","Одна новая заготовка для Claude: скилл, промпт или memory.","Изучи одну новую фичу инструмента (Blender, Claude, пайплайн).","Уборка цифрового мусора: облако, старые проекты, 30 минут.","Улучши один существующий скрипт/шаблон.","Сделай в ИИ то, чего никогда не пробовал: музыка, видео, агент, что угодно.","Полдня в фокус-режиме телефона: только звонки от своих.","Самую скучную рабочую задачу — на скорость, таймер 20 минут.","Выпусти пост в соцсетях.","Занятие по английскому.","Занятие по сербскому.","Добавь страницу на веб-сайт.","Гитара 30 минут: разбор песни целиком.","Сыграй в настолку с людьми.","Напиши черновик ньюслеттера.","Предложи другу/знакомым встречу и договорись о дате.","3D-скетч за 45 минут — для себя, без брифа.","Проведи созвон, который откладывал.","30 минут с сыном в то, что выберет он.","Запиши идею: настолка, пост, проект — полстраницы с деталями.","Переставь что-то дома, чтобы стало удобнее или красивее.","генеральная уборка одной комнаты.","разобрать завал (шкаф, балкон, кладовка) — 30 минут.","Встать до 7:30.","Пройти 1 урок «Соло».","большая прогулка с собакой по новому маршруту.","закупка продуктов по списку на несколько дней.","3 ненужные вещи — выбросить или на барахолку.","Первый час после пробуждения — без телефона.","Скручивания 3 × 20 + планка 3 × 45 сек.","Тренировка под музыку 🎧 — 20 минут без остановки.","2 литра воды за день.","Пульс ночью < 60 (по часам).","Разбери бэклог: закрой или удали 5 задач.","Запись расходов за неделю сверена с банком.","Выложи 3 вещи на барахолку.","Выиграй партию в настолку.","Сделай что-то приятное близким без повода.","Вернись к брошенному хобби-проекту на 30 минут.","почини одну сломанную или раздражающую вещь дома.","Страница дневника от руки: что на уме прямо сейчас."],
+ r:["Полная тренировка 40 минут по плану 🔥💪🎧.","10 000 шагов.","50 отжиманий за день суммарно.","Прогулка 60 минут быстрым шагом.","Круговая: 5 кругов (10 отжиманий · 20 мостов · 45 сек планки · 15 тяг резинкой).","Дефицит −650 ккал, всё записано до грамма.","Весь день чисто: ни сладкого, ни снеков, ни перекусов.","Меню и закупка на 3 дня вперёд — полезное.","Сон 7+ часов и пульс ночью < 60.","Колено + мобильность: 30 минут.","Автоматизация: доведи одну штуку до конца (1 час+).","Сделай для себя новый инструмент/скилл с Claude.","Бэклог: закрой или удали 10 задач.","Прочитай 15 процентов книги.","3 часа глубокой работы над главным проектом.","Сделай 7 картинок/рендеров по проекту.","Выпусти ньюслеттер.","Выпусти пост или видео, которое давно откладывал.","Выиграй в настолку у живых людей.","3D: законченный рендер для себя.","Гитара 60 минут: выучи песню целиком.","весь дом — мусор, посуда, пылесос, поверхности.","Весь день без телефона в первый и последний час.","Встать до 7:00 и сразу за дело.","Пройти 3 урока «Соло».","разобрать один большой завал до конца.","2 часа на ногах: поход, долгая прогулка, музей, рынок.","Собери с ИИ мини-проект от идеи до работающей штуки за один вечер.","Запусти что-то новое публично: анонс, страница, релиз.","Разберись с одной неприятной задачей, которую избегаешь месяцами."]
+};
+/* v0.10: задания — карточки {id,n,r,wd,hab}. wd — только по будням, hab — привычка (занимает место в дневной квоте первой). */
+const WD_TASKS = new Set(["Inbox: разобрать входящие до нуля.","Обнови статусы в Monday.com.","Бэкап одного рабочего файла/проекта.","Скажи спасибо коллеге — конкретно за что.","Проведи рабочий созвон по делу, без воды.","Разминка каждые 2 часа работы (3 раза за день).","30 минут без мессенджеров во время работы.",
+ "90 минут глубокой работы без мессенджеров.","Выставить/проверить инвойсы.","Monday.com: все задачи и статусы актуальны, трекинг заполнен.","4 помидорки фокуса за день.","Самую скучную рабочую задачу — на скорость, таймер 20 минут.","Проведи созвон, который откладывал.","Добавь страницу на веб-сайт.","Напиши черновик ньюслеттера.",
+ "3 часа глубокой работы над главным проектом.","Сделай 7 картинок/рендеров по проекту.","Выпусти ньюслеттер."]);
+const HAB_TASKS = new Set(["Принять витамины.","Выпить стакан воды сразу после пробуждения.","погулять с собакой.","итоги дня — отметить сделанное, записать недостающее."]);
+const QUOTA = {c:[3,12],u:[2,8],r:[1,5]}, QUOTA_DEF = {c:10,u:6,r:3};
+function tid(s){s.tid=(s.tid||0)+1;return 't'+s.tid;}
+function poolsToTasks(s,p){const out=[];for(const r of ['c','u','r'])for(const n of (p[r]||[]))out.push({id:tid(s),n,r,wd:WD_TASKS.has(n)?1:0,hab:HAB_TASKS.has(n)?1:0});return out;}
+function clampQuota(q){const o={};for(const k in QUOTA){const v=parseInt(q&&q[k]);o[k]=Math.max(QUOTA[k][0],Math.min(QUOTA[k][1],isNaN(v)?QUOTA_DEF[k]:v));}return o;}
+function addDays(d,k){const p=d.split('-').map(Number);const t=new Date(Date.UTC(p[0],p[1]-1,p[2]+k));return t.getUTCFullYear()+'-'+String(t.getUTCMonth()+1).padStart(2,'0')+'-'+String(t.getUTCDate()).padStart(2,'0');}
+function isWeekend(d){const p=d.split('-').map(Number);const w=new Date(Date.UTC(p[0],p[1]-1,p[2])).getUTCDay();return w===0||w===6;}
+function eligible(s,t,d){return !t.wd||!isWeekend(d);}
+const DEFAULT_SHOP = [{n:'30 минут игры',p:40},{n:'Серия сериала или стрим',p:50},{n:'Вкусняшка',p:30},{n:'Вечер без дел',p:150}];
+
+const rnd = n => Math.floor(Math.random()*n);
+const pick = a => a[rnd(a.length)];
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=rnd(i+1);[a[i],a[j]]=[a[j],a[i]];}return a;}
+function hpMult(d){return 1+0.045*d;}
+function atkMult(d){return 1+0.035*d;}
+function days(n){const m=n%10,h=n%100;return n+' '+(m===1&&h!==11?'день':m>=2&&m<=4&&(h<12||h>14)?'дня':'дней');}
+function times(n){const m=n%10,h=n%100;return n+' '+(m>=2&&m<=4&&(h<12||h>14)?'раза':'раз');}
+/* Слабость: все заряды тратятся на ближайшую атаку врага. 1 → −33%, 2 → −50%, 3 → −66%, 4 → −75%, дальше 1 − 1/n. */
+function weakMul(n){return n<=0?1:n===1?2/3:1/n;}
+function isStrike(id){return /Strike/.test(CARDS[id].n);}
+function baseUses(id){const d=CARDS[id];return d.unpl?0:d.x?1:d.r==='s'?3:2;}
+const REWARD_IDS = Object.keys(CARDS).filter(id=>'cur'.includes(CARDS[id].r)&&!LEGACY.has(id));
+/* ⚡ разгон — выполнено сегодня; tierDone — выполнено заданий уровня; 🌅 — от часа ночи до 12:00 (s._hour — для симуляции). */
+function mom(r){return r.tasks.filter(t=>t.done).length;}
+function tierDone(r,k){return r.tasks.filter(t=>t.done&&t.r===k).length;}
+function hourNow(s){return s._hour!=null?s._hour:new Date().getHours();}
+function isMorning(s){const h=hourNow(s),n=s.sleepH==null?4:s.sleepH;return h>=n&&h<((s.run&&s.run.mornEnd)||12);}
+function habitSum(r,k){let v=0;for(const c of r.habits||[]){const h=stats(c).habit;if(h&&h[k])v+=h[k];}return v;}
+function streakBonus(r){let v=0;for(const c of r.habits||[]){const h=stats(c).habit;if(h&&h.streakDmg)v+=Math.min(10,Math.floor((r.streak||0)/h.streakDmg));}return v;}
+
+function newState(){
+ const s={v:9,poolsV:2,sleepH:4,gold:0,chest:[],equip:{weapon:null,helm:null,armor:null,boots:null},
+  tasks:[],quota:Object.assign({},QUOTA_DEF),shop:DEFAULT_SHOP.map(x=>({...x})),history:[],
+  runs:[],uid:1,offset:0,lastDate:null,report:null,summary:null,at:0};
+ s.tasks=poolsToTasks(s,DEFAULT_POOLS);newRun(s);return s;
+}
+function migrate(s){
+ if(!s)return newState();
+ if((s.poolsV||1)<2){const n=newState();n.report=['Начат новый тестовый забег.'];n.migrated=1;return n;}
+ if((s.v||1)<4){
+  const old=(s.run&&s.run.tasks)||[];
+  s.v=4;if(s.sleepH==null)s.sleepH=4;
+  s.chest=(s.chest||[]).filter(g=>GEAR[g.id]);s.equip=s.equip||{};
+  for(const k of Object.keys(SLOTS))if(!s.chest.some(g=>g.u===s.equip[k]))s.equip[k]=null;
+  s.summary=null;s.runs=s.runs||[];
+  newRun(s);
+  if(old.length)s.run.tasks=old.map(t=>({n:t.n,r:t.r,done:0}));
+  s.report=['Обновление 0.4 — карты Ironclad из StS2 и прочность карт.',
+   'У каждой карты есть запас использований: стартовые — 3, награды — 2, одноразовые — 1. Кончился запас — карта сгорает навсегда.',
+   'Уязвимость теперь в зарядах: одна атака тратит один заряд. Слабость тратится вся на ближайший удар врага.',
+   'Забег начат заново с полным HP. Сегодняшние задания сохранены — выполненные отметьте ещё раз.'];
+  s.migrated=1;
+ }
+ if(s.v<6){const old=(s.run&&s.run.tasks)||[];const was=s.v;s.v=6;
+  newRun(s);if(old.length)s.run.tasks=old.map(x=>({n:x.n,r:x.r,done:0}));
+  s.report=['Обновление 0.6 — новый набор карт: часть латника и карты под задания.',
+   '⚡ Разгон — сколько заданий выполнено сегодня. 🌅 Утро — бонус до 12:00. 🔥 Серия — дней подряд с 5+ заданиями.',
+   'Уклад — талант, который остаётся между днями, пока жива серия (не больше 3).',
+   'Проклятия от врагов теперь снимаются делами: Distraction, Procrastination, Fatigue.',
+   'Забег начат заново. Золото, рюкзак и сегодняшние задания сохранены — выполненные отметьте ещё раз.'];
+  if(was<5)s.report.push('Также из 0.5: несыгранные одноразовые уходят в сброс; надетое пропадает в конце забега; во время босса переодеваться нельзя.');
+  s.migrated=1;}
+ if(s.v<7){s.v=7;
+  s.report=(s.report||[]).concat(['Обновление 0.7 — враги.','Враги бьют сильнее и каждую ночь: чистой защиты больше нет. У многих есть особенность (видно на карточке врага).',
+   'Новый враг больше не оглушён: он приходит «новичком» и в первую ночь бьёт вполсилы, но его особенности работают сразу.',
+   'Враги на поле обновятся по мере того, как вы их побеждаете.']);
+  s.migrated=1;}
+ if(s.v<8){s.v=8;if(s.run&&!s.run.event)s.run.event=drawEvent(s);
+  s.report=(s.report||[]).concat(['Обновление 0.8 — события дня.','Каждый день при первом открытии выпадает случайное событие: выбор, подарок или неприятность. 16 событий выпадают по очереди, потом колода событий перемешивается.']);
+  s.migrated=1;}
+ if(s.v<5){s.v=5;
+  s.report=(s.report||[]).concat(['Обновление 0.5.',
+   'Несыгранные одноразовые карты и копии ночью уходят в сброс, а не сгорают.',
+   'В конце забега надетая экипировка пропадает, а то, что лежит в рюкзаке, остаётся. Золото остаётся всегда.',
+   'Во время боя с боссом переодеваться нельзя. За день до босса придёт предупреждение.']);
+  s.migrated=1;}
+ if(s.v<9){s.v=9;if(!Array.isArray(s.tasks))s.tasks=poolsToTasks(s,s.pools||DEFAULT_POOLS);delete s.pools;s.quota=clampQuota(s.quota);
+  if(s.run&&s.run.tasks)for(const t of s.run.tasks){if(WD_TASKS.has(t.n))t.wd=1;if(HAB_TASKS.has(t.n))t.hab=1;}
+  s.report=(s.report||[]).concat(['Обновление 0.10 — задания-карточки.','Пулы заданий стали списком карточек: у каждой сложность и два флажка — 💼 «только по будням» и 🔁 «привычка» (выпадает каждый день, занимая место первой). Список — на вкладке «Задания», кнопка «Все задания».',
+   'В настройках появились крутилки: сколько тривиальных, лёгких и сложных заданий выпадает в день. Действуют со следующего дня.','Рука при 6+ картах раскладывается в два ряда. Журнал на экране боя — две строки, нажмите, чтобы открыть весь.']);
+  s.migrated=1;}
+ return s;
+}
+function uid(s){return 'u'+(s.uid++);}
+function inst(s,id,o){const c={u:uid(s),id,up:0,n:baseUses(id)};if(o)Object.assign(c,o);return c;}
+function stats(c){const d=CARDS[c.id];return c.up&&d.up?Object.assign({},d,d.up):d;}
+function canUp(c){const d=CARDS[c.id];return !c.up&&!!d.up&&!d.unpl;}
+/* Улучшение навсегда: эффект сильнее и +1 использование (кроме одноразовых и копий). */
+function upgrade(c){if(!canUp(c))return false;c.up=1;if(!CARDS[c.id].x&&!c.cp)c.n++;return true;}
+function fx(s){const f={str:0,dex:0,first:0,mBlk:0,hand:0,maxHp:0,mHeal:0,killHeal:0,vulnPlus:0,vulnMul:0,drawPlus:0,mVuln:0,burnBlk:0,nightBlk:0};
+ for(const k in s.equip){const g=s.chest.find(x=>x.u===s.equip[k]);if(g&&GEAR[g.id])for(const [a,b] of Object.entries(GEAR[g.id].fx))f[a]+=b;}return f;}
+function maxHp(s){return BASE_HP+fx(s).maxHp+((s.run&&s.run.bonusHp)||0);}
+
+function spawn(s,tier,sick){
+ const t=TIER[tier],tp=pick(ENEMIES[tier]),d=s.run.day,v=0.9+Math.random()*0.2;
+ const hp=Math.round(t.hp*hpMult(d)*v);
+ return {n:tp.n,e:tp.e,tier,p:tp.p,pi:rnd(tp.p.length),hp,maxHp:hp,atk:Math.round(t.atk*atkMult(d)),str:0,block:0,stun:false,sick:!!sick,tr:tp.tr||null,vuln:0,weak:0,mangle:0,intent:null,dead:0};
+}
+function setIntent(e){
+ const c=e.p[e.pi%e.p.length];e.pi++;const a=e.atk;
+ if(c==='A')e.intent={k:'A',n:a,h:1};
+ else if(c==='M')e.intent={k:'A',n:Math.ceil(a*0.6),h:e.tr==='swarm'?3:2};
+ else if(c==='H')e.intent={k:'H',n:a*2,h:1};
+ else if(c==='D'){e.intent={k:'D',b:Math.ceil(a*1.2),n:Math.ceil(a*0.7),h:1};e.block+=e.intent.b;}
+ else if(c==='C')e.intent={k:'C',n:Math.ceil(a*0.6),h:1};
+ else e.intent={k:'B',n:Math.ceil(a*0.5),h:1};
+}
+function newRun(s){
+ const n=(s.runs.length||0)+1;
+ const deck=shuffle(STARTER.map(id=>inst(s,id)));
+ s.run={n,day:0,hp:BASE_HP+fx(s).maxHp,bonusHp:0,block:0,str:0,next:0,pw:{},retain:0,first:0,draw:deck,discard:[],hand:[],burned:0,worn:0,
+  plating:0,chg:[],burnT:0,hpT:0,atkT:0,noDraw:0,freeNext:0,dbl:0,unmovDone:0,thorns:0,colossus:0,howl:[],depth:0,
+  enemies:[],tasks:[],pending:null,pick:null,ups:0,rms:0,kills:0,goldEarned:0,bossDmg:0,bossKilled:0,gearFound:[],log:[],streak:0,habits:[],rwN:0,rwUp:0,chal:0};
+ s.run.enemies=SLOT_TIER.map(t=>spawn(s,t,false));
+ startDay(s);
+}
+function refill(r){if(r.draw.length)return true;if(!r.discard.length)return false;r.draw=shuffle(r.discard.filter(c=>c.id!=='doubt'));r.discard=[];return r.draw.length>0;}
+function drawCards(s,n){const r=s.run;let k=0;
+ if(r.noDraw)return 0;
+ while(k<n){if(!refill(r))break;const c=r.draw.pop();k++;
+  if(r.pw.hell&&isStrike(c.id)&&r.depth<4&&!canPlay(s,c))autoPlay(s,c);else r.hand.push(c);}
+ return k;}
+/* Задания дня: по квоте на уровень; сначала привычки (если их больше квоты — случайные из них), потом случайные остальные.
+   «По будням» в субботу и воскресенье не выпадают. s._dayDate — дата генерируемого дня (ставит sync при прокрутке ночей). */
+function genTasks(s){const out=[],d=s._dayDate||today(s),q=clampQuota(s.quota);
+ for(const r of ['c','u','r']){const el=(s.tasks||[]).filter(t=>t.r===r&&eligible(s,t,d));
+  const list=shuffle(el.filter(t=>t.hab)).concat(shuffle(el.filter(t=>!t.hab))).slice(0,q[r]);
+  for(const t of list)out.push({n:t.n,r,done:0,tid:t.id,wd:t.wd?1:0,hab:t.hab?1:0});}
+ return out;}
+function log(s,t){s.run.log.unshift(t);if(s.run.log.length>40)s.run.log.length=40;}
+
+function startDay(s){
+ const r=s.run,f=fx(s),mh=maxHp(s);
+ if(r.day>0&&r.day%7===0){const h=Math.round(mh*0.3);r.hp=Math.min(mh,r.hp+h);log(s,`Новый акт: +${h} HP`);}
+ if(f.mHeal)r.hp=Math.min(mh,r.hp+f.mHeal);
+ if(!r.retain)r.block=0;r.retain=0;r.block+=f.mBlk;
+ r.first=0;r.str=0;r.next=0;r.pw={};r.rwN=0;r.rwUp=0;r.chal=0;r.mornEnd=0;r.dare=null;r.rwDay=0;r.goldDay=0;
+ if(!r.habits)r.habits=[];if(r.streak==null)r.streak=0;
+ const hb=habitSum(r,'mBlk');if(hb)gainBlock(s,hb);r.burnT=0;r.hpT=0;r.atkT=0;r.noDraw=0;r.freeNext=0;r.dbl=0;r.unmovDone=0;r.thorns=0;r.colossus=0;r.howl=[];r.depth=0;
+ const bossDay=RUN_DAYS-BOSS_DAYS;
+ if(r.day%7===5&&r.day<bossDay){r.enemies[2]=spawn(s,'elite',false);log(s,'Пришла элита');}
+ if(r.day===bossDay-1)log(s,'Завтра бой с боссом. Переоденьтесь сегодня: во время боя экипировку не сменить');
+ if(r.day===bossDay){r.enemies[2]=spawn(s,'boss',false);log(s,`Явился босс: ${BOSS_DAYS} дня до конца забега`);}
+ for(const e of r.enemies){e.block=0;if(!e.stun)setIntent(e);}
+ for(const e of r.enemies){if(e.tr==='shell')e.block+=Math.ceil(e.atk*1.5);}
+ for(const e of r.enemies)if(e.tr==='guard')for(const o of r.enemies)if(o!==e)o.block+=Math.ceil(e.atk*0.8);
+ if(f.mVuln)for(const e of r.enemies)e.vuln+=f.mVuln;
+ const hv=habitSum(r,'mVulnAll');if(hv)for(const e of r.enemies)e.vuln+=hv;
+ drawCards(s,HAND+f.hand+habitSum(r,'mDraw'));
+ r.tasks=genTasks(s);
+ r.event=drawEvent(s);
+}
+function hitPlayer(s,n){const r=s.run;const b=Math.min(r.block,n);r.block-=b;r.hp-=(n-b);return n-b;}
+function enemyHit(s,e,n){let v=Math.max(0,n+e.str-(e.mangle||0));v=Math.floor(v*weakMul(e.weak));
+ if(s&&s.run.colossus&&e.vuln>0)v=Math.floor(v*0.5);
+ if(s&&v>0)v+=3*s.run.hand.filter(c=>c.id==='procrast').length;
+ if(s&&e.tr==='lazy'&&mom(s.run)<3)v*=2;
+ if(e.sick)v=Math.floor(v*SICK);return v;}
+function night(s){
+ const r=s.run,f=fx(s),lines=[];let taken=0;
+ for(const v of r.howl){for(const e of r.enemies)dmgTo(s,e,v);lines.push(`📯 Howl from Beyond: ${v} урона всем`);}
+ for(let k=0;k<(r.pw.stampede||0);k++){
+  const ai=r.hand.map((c,i)=>i).filter(i=>CARDS[r.hand[i].id].t==='atk'&&!canPlay(s,r.hand[i]));if(!ai.length)break;
+  const c=r.hand.splice(pick(ai),1)[0];playCard(s,c,null);lines.push(`🐎 Stampede разыгрывает ${CARDS[c.id].n}`);}
+ lines.push(...killCheck(s));
+ if(r.plating){r.block+=r.plating;lines.push(`🪨 Stone Armor: +${r.plating} блока`);}
+ if(f.nightBlk&&r.block===0){r.block+=f.nightBlk;lines.push(`💠 Броня: +${f.nightBlk} блока`);}
+ for(const e of r.enemies){
+  if(e.stun){e.stun=0;lines.push(`${e.e} ${e.n} приходит в себя`);continue;}
+  const it=e.intent||{k:'A',n:e.atk,h:1};
+  if(it.k==='B'){for(const o of r.enemies)o.str+=1;lines.push(`${e.e} ${e.n} усиливает всех: +1 к атаке`);}
+  if(it.k==='C'){const cu=inst(s,pick(CURSES));r.draw.splice(rnd(r.draw.length+1),0,cu);lines.push(`${e.e} ${e.n} подкидывает проклятие: ${CARDS[cu.id].n}`);}
+  const v=enemyHit(s,e,it.n);let dealt=0;
+  for(let i=0;i<(it.h||1);i++){const u=hitPlayer(s,v);dealt+=u;if(u>0&&r.plating)r.plating--;if(r.thorns&&e.hp>0)dmgTo(s,e,r.thorns);}
+  e.weak=0;e.mangle=0;e.sick=false;
+  if(e.tr==='grow'&&e.hp>0)e.str+=1;
+  taken+=dealt;lines.push(`${e.e} ${e.n} бьёт: −${dealt} HP`);
+ }
+ lines.push(...killCheck(s));
+ r.discard.push(...r.hand);r.hand=[];
+ const missed=r.tasks.filter(t=>!t.done).length;if(missed)lines.push(`Сгорело невыполненных заданий: ${missed}`);
+ if(r.dare){if(mom(r)>=r.dare.n){s.gold+=r.dare.g;r.goldEarned+=r.dare.g;lines.push(`🎯 Вызов дня выполнен: +${r.dare.g} золота`);}else lines.push('🎯 Вызов дня не выполнен — ничего страшного');}
+ if(mom(r)>=STREAK_MIN){r.streak=(r.streak||0)+1;lines.push(`🔥 Серия: ${days(r.streak)}`);}
+ else{if(r.streak)lines.push(`🔥 Серия прервалась (${days(r.streak)})`);r.streak=0;
+  if(r.habits&&r.habits.length){lines.push('Уклады уходят в сброс: '+r.habits.map(c=>CARDS[c.id].n).join(', '));for(const c of r.habits.splice(0))leaveHabit(s,c);}}
+ r.pending=null;r.pick=null;
+ lines.unshift(`Ночь ${r.day+1}: получено урона ${taken}, HP ${Math.max(0,r.hp)}/${maxHp(s)}`);
+ if(r.hp<=0){lines.push('Герой пал. Забег окончен.');endRun(s,'death');return lines;}
+ if(r.day===RUN_DAYS-1){endRun(s,'finish');lines.push('Забег завершён.');return lines;}
+ r.day++;startDay(s);return lines;
+}
+function endRun(s,why){
+ const r=s.run,days=r.day+1;
+ let bonus=days*2;let bossGold=Math.floor(r.bossDmg/2)+(r.bossKilled?100:0);
+ if(why==='finish'||r.bossDmg)bonus+=bossGold;
+ s.gold+=bonus;
+ const lost=[];for(const k of Object.keys(s.equip)){const u=s.equip[k];if(u==null)continue;const i=s.chest.findIndex(x=>x.u===u);
+  if(i>=0){const g=s.chest[i];if(GEAR[g.id])lost.push(GEAR[g.id].n);s.chest.splice(i,1);}s.equip[k]=null;}
+ if(why==='finish'&&r.bossKilled){const g=dropGear(s);r.gearFound.push(g);}
+ const sum={n:r.n,why,days,kills:r.kills,gold:r.goldEarned+bonus,bonus,bossDmg:r.bossDmg,bossKilled:r.bossKilled,lost,gear:r.gearFound.map(u=>{const g=s.chest.find(x=>x.u===u);return g&&GEAR[g.id]?GEAR[g.id].n:null;}).filter(Boolean)};
+ s.runs.push(sum);s.summary=sum;
+ newRun(s);
+}
+function dropGear(s){const id=pick(Object.keys(GEAR));const g={u:uid(s),id};s.chest.push(g);return g.u;}
+
+function dmgTo(s,e,d){
+ const r=s.run;if(e.hp<=0)return 0;
+ d=Math.max(0,d);const b=Math.min(e.block,d);e.block-=b;const real=Math.min(e.hp,d-b);e.hp-=(d-b);
+ if(e.tier==='boss')r.bossDmg+=real;
+ return real;
+}
+function gainBlock(s,n,card){
+ const r=s.run;let v=n+(card?fx(s).dex:0);if(v<=0)return 0;
+ if(card&&r.pw.unmov&&!r.unmovDone){v*=2;r.unmovDone=1;}
+ r.block+=v;
+ if(r.pw.blkDmg){const live=r.enemies.filter(e=>e.hp>0);if(live.length)dmgTo(s,pick(live),r.pw.blkDmg);}
+ return v;
+}
+function loseHp(s,n){const r=s.run;const before=r.hp;r.hp=Math.max(1,r.hp-n);r.hpT++;
+ if(r.pw.hpStr)r.str+=r.pw.hpStr;
+ if(r.pw.hpDmg)for(const e of r.enemies)dmgTo(s,e,r.pw.hpDmg);
+ return before-r.hp;}
+/* Сжечь карту: уходит из забега навсегда. Срабатывают таланты на сожжение. */
+function burn(s,c){
+ const r=s.run,d=stats(c);r.burned++;r.burnT++;
+ const b=(r.pw.burnBlk||0)+fx(s).burnBlk;if(b)gainBlock(s,b);
+ if(d.drum&&!c.cp)r.chg.push(d.drum);
+ if(d.howl)r.howl.push(d.dmg);
+ if(r.pw.burnDraw)drawCards(s,r.pw.burnDraw);
+}
+/* «Сжечь карту из руки»: сначала проклятия, потом карта с наименьшим запасом использований. */
+function burnFromHand(s,n,filt){const r=s.run,out=[];
+ for(let i=0;i<n;i++){const cand=r.hand.filter(c=>!filt||filt(c));if(!cand.length)break;
+  const key=c=>CARDS[c.id].unpl?-1:c.n;const m=Math.min(...cand.map(key));const c=pick(cand.filter(x=>key(x)===m));
+  r.hand.splice(r.hand.indexOf(c),1);out.push(c);burn(s,c);}
+ return out;}
+function applyVuln(s,e,n){const r=s.run;e.vuln+=n+fx(s).vulnPlus;if(e.tr==='shell')e.block=0;if(r.pw.vicious)drawCards(s,r.pw.vicious);}
+function killCheck(s){
+ const r=s.run,f=fx(s),out=[];
+ r.enemies.forEach((e,i)=>{if(e.hp<=0){
+  r.kills++;const g=TIER[e.tier].g*(e.bounty?2:1)*(r.goldDay||1);s.gold+=g;r.goldEarned+=g;r.ups++;
+  let msg=`${e.e} ${e.n} повержен: +${g} золота, улучшение карты`;
+  if(e.tier==='elite'){r.rms++;msg+=', удаление карты';}
+  if(e.tier==='elite'||(e.tier==='strong'&&Math.random()<0.1)){const u=dropGear(s);r.gearFound.push(u);msg+=`, добыча: ${GEAR[s.chest.find(x=>x.u===u).id].n}`;}
+  if(e.tier==='boss'){r.bossKilled=1;}
+  if(f.killHeal)r.hp=Math.min(maxHp(s),r.hp+f.killHeal);
+  log(s,msg);out.push(msg);
+  r.enemies[i]=spawn(s,SLOT_TIER[i],true);setIntent(r.enemies[i]);
+ }});return out;
+}
+function allCards(s){const r=s.run;return [...r.hand,...r.draw,...r.discard,...(r.habits||[])].filter(c=>c.id!=='doubt');}
+function strikeCount(s){return allCards(s).filter(c=>isStrike(c.id)).length;}
+function vulnMul(s){return 1.5+fx(s).vulnMul+(s.run.pw.cruel||0)/100;}
+/* Можно ли разыграть: null — можно, иначе причина. */
+function canPlay(s,c){const r=s.run,d=stats(c);
+ if(d.unpl)return 'Проклятие нельзя разыграть';
+ if(d.mid&&r.burned<d.mid)return `${d.n}: нужно ${d.mid} сожжённых карт за забег (сейчас ${r.burned})`;
+ if(d.pact&&r.burnT<d.pact)return `${d.n}: нужно ${d.pact} сожжённых карт за сегодня (сейчас ${r.burnT})`;
+ return null;}
+function blkPreview(s,c){if(!s)return null;const d=stats(c);if(!d.blk)return null;let v=d.blk+fx(s).dex;if(s.run.pw.unmov&&!s.run.unmovDone)v*=2;return v;}
+function atkPreview(s,c,tgt){
+ const r=s.run,d=stats(c),f=fx(s);if(d.t!=='atk'||d.fiend)return null;
+ let base=d.dmg||0;if(d.bs)base+=r.block;if(d.pst)base+=d.pst*(strikeCount(s));if(d.ash)base+=d.ash*r.burnT;if(c.rmp)base+=c.rmp;
+ if(d.bully&&tgt)base+=d.bully*tgt.vuln;
+ const m=mom(r),hard=tierDone(r,'r');
+ base+=(d.dmgMom||0)*m+(isMorning(s)&&d.mDmg?d.mDmg:0)+(d.sDmg&&r.streak>=3?d.sDmg:0)+(d.hDmg&&hard?d.hDmg:0);
+ if(d.backlog)base+=d.backlog*tierDone(r,'c');
+ if(d.momMul)base+=Math.max(d.momMin||0,d.momMul*m);
+ if(d.sPer)base+=Math.min(d.sCap||99,d.sPer*(r.streak||0));
+ if(d.perfect&&hard>=2)base=d.perfect;
+ return base+r.str+f.str+r.next+streakBonus(r);
+}
+function autoPlay(s,c){playCard(s,c,null);}
+function playTop(s,n){const r=s.run;
+ for(let i=0;i<n;i++){if(r.depth>=4||!refill(r))break;const c=r.draw.pop();
+  if(canPlay(s,c)){if(c.id==='doubt')r.burned++;else r.hand.push(c);continue;}
+  playCard(s,c,null);}}
+function playCard(s,c,tgt){
+ const r=s.run,d=stats(c);r.depth++;
+ if(d.tg&&(!tgt||tgt.hp<=0)){const live=r.enemies.filter(e=>e.hp>0);tgt=live.length?pick(live):null;}
+ let free=false;
+ if(d.t==='atk'){if(r.freeNext){free=true;r.freeNext=0;}if(d.stomp&&r.atkT>=3)free=true;}
+ let reps=1;if(d.t==='atk'&&r.dbl){r.dbl=0;reps=2;}
+ if(d.t==='skl')for(const e of r.enemies)if(e.tr==='enrage'&&e.hp>0)e.str+=1;
+ for(let k=0;k<reps;k++)resolve(s,c,d,tgt);
+ if(d.habit&&!c.cp){if(!free)c.n--;r.habits.push(c);if(r.habits.length>HABITS_MAX)leaveHabit(s,r.habits.shift());}
+ else if(d.x||c.cp)burn(s,c);
+ else{if(!free)c.n--;if(c.n<=0){r.worn++;burn(s,c);}else r.discard.push(c);}
+ r.depth--;
+}
+function thornHit(s,n){const r=s.run;const b=Math.min(r.block,n);r.block-=b;if(n-b>0)r.hp=Math.max(1,r.hp-(n-b));}
+function leaveHabit(s,c){const r=s.run;if(c.n<=0){r.worn++;burn(s,c);}else r.discard.push(c);}
+function removeCurses(s,id){const r=s.run;const n=r.hand.filter(c=>c.id===id).length;if(n)r.hand=r.hand.filter(c=>c.id!==id);return n;}
+function resolve(s,c,d,tgt){
+ const r=s.run,f=fx(s);
+ if(d.hp)loseHp(s,d.hp);
+ const m=mom(r),morn=isMorning(s),hard=tierDone(r,'r');
+ const bt=(d.blk||0)+(d.blkMom||0)*m+(morn&&d.mBlk?d.mBlk:0)+(d.blkMul?Math.max(d.blkMin||0,d.blkMul*m):0);
+ if(bt>0){gainBlock(s,bt,1);if(d.eye&&r.burnT)gainBlock(s,bt,1);}
+ if(d.wind){const out=r.hand.filter(x=>CARDS[x.id].t!=='atk');r.hand=r.hand.filter(x=>CARDS[x.id].t==='atk');for(const x of out){burn(s,x);gainBlock(s,d.wind,1);}}
+ if(d.burnRnd)burnFromHand(s,d.burnRnd);
+ if(d.t==='atk'){
+  r.atkT++;
+  const extra=r.next;r.next=0;
+  let base=d.dmg||0,hits=d.hits||1;
+  if(d.bs)base+=r.block;
+  if(d.pst)base+=d.pst*(strikeCount(s)+1);
+  if(d.ash)base+=d.ash*r.burnT;
+  if(c.rmp)base+=c.rmp;
+  if(d.bully&&tgt){base+=d.bully*tgt.vuln;tgt.vuln=0;}
+  base+=(d.dmgMom||0)*m+(morn&&d.mDmg?d.mDmg:0)+(d.sDmg&&r.streak>=3?d.sDmg:0)+(d.hDmg&&hard?d.hDmg:0);
+  if(d.backlog)base+=d.backlog*tierDone(r,'c');
+  if(d.momMul)base+=Math.max(d.momMin||0,d.momMul*m);
+  if(d.sPer)base+=Math.min(d.sCap||99,d.sPer*(r.streak||0));
+  const allMode=d.all||(d.perfect&&hard>=2);if(d.perfect&&hard>=2)base=d.perfect;
+  if(d.bounty&&tgt)tgt.bounty=1;
+  if(d.dismantle&&tgt&&tgt.vuln>0)hits=2;
+  if(d.spite&&r.hpT>0)hits=d.spite;
+  if(d.tear)hits=1+r.hpT;
+  if(d.thrash){const a=burnFromHand(s,1,x=>CARDS[x.id].t==='atk');if(a.length)base+=stats(a[0]).dmg||0;}
+  if(d.fiend){const all=r.hand.splice(0);for(const x of all)burn(s,x);base=d.fiend;hits=all.length;}
+  const per=base+r.str+f.str+extra+streakBonus(r);
+  let firstB=(!r.first&&f.first)?f.first:0;r.first=1;
+  const vm=vulnMul(s),vulnAt=new Map();let dealt=0;
+  const hitOne=e=>{if(e.hp<=0)return;if(!vulnAt.has(e))vulnAt.set(e,e.vuln>0);let v=per+firstB;firstB=0;if(vulnAt.get(e))v=Math.floor(v*vm);dealt+=dmgTo(s,e,v);};
+  for(let i=0;i<hits;i++){
+   if(allMode){for(const e of r.enemies)hitOne(e);}
+   else if(d.rnd){const live=r.enemies.filter(e=>e.hp>0);if(!live.length)break;hitOne(pick(live));}
+   else{if(!tgt||tgt.hp<=0)break;hitOne(tgt);}
+  }
+  for(const [e,was] of vulnAt)if(was&&e.vuln>0)e.vuln--;
+  for(const e of vulnAt.keys())if(e.tr==='thorns')thornHit(s,3);
+  if(d.feed&&tgt&&tgt.hp<=0){r.bonusHp+=d.feed;r.hp+=d.feed;}
+  if(d.rampage)c.rmp=(c.rmp||0)+d.rampage;
+  if(r.pw.atkBlk)gainBlock(s,r.pw.atkBlk);
+  if(d.clone&&!c.cp)r.discard.push(inst(s,c.id,{cp:1,n:1,up:c.up}));
+  if(r.pw.juggle&&r.atkT===3&&!c.cp)r.hand.push(inst(s,c.id,{cp:1,n:1,up:c.up}));
+ }
+ const vt=(d.vuln||0)+(morn&&d.mVulnB?d.mVulnB:0)+(d.hVuln&&hard?d.hVuln:0)+(d.momVuln?Math.floor(m/d.momVuln):0);
+ if(vt>0&&tgt)applyVuln(s,tgt,vt);
+ if(morn&&d.mStr)r.str+=d.mStr;
+ if(d.rwN)r.rwN=Math.max(r.rwN||0,d.rwN);
+ if(d.rwUp)r.rwUp=(r.rwUp||0)+d.rwUp;
+ if(d.chal)r.chal=Math.max(r.chal||0,d.chal);
+ if(d.mentor)r.ups+=d.mentor;
+ if(d.feat){const used=new Set(r.tasks.map(x=>x.n));const dd=today(s),pool=(s.tasks||[]).filter(t=>t.r==='r'&&!used.has(t.n)&&eligible(s,t,dd));if(pool.length){const t=pick(pool);r.tasks.push({n:t.n,r:'r',done:0,feat:d.feat,tid:t.id,wd:t.wd?1:0});}}
+ if(d.coBlk&&m>=5){gainBlock(s,d.coBlk,1);drawCards(s,1+f.drawPlus);}
+ if(d.vulnAll)for(const e of r.enemies)applyVuln(s,e,d.vulnAll);
+ if(d.dblVuln&&tgt)tgt.vuln*=2;
+ if(d.weak&&tgt)tgt.weak+=d.weak;
+ if(d.dominate&&tgt)r.str+=tgt.vuln;
+ if(d.foeStr&&tgt)tgt.str+=d.foeStr;
+ if(d.mangle&&tgt)tgt.mangle+=d.mangle;
+ if(d.str)r.str+=d.str;
+ if(d.next)r.next+=d.next;
+ if(d.heal)r.hp=Math.min(maxHp(s),r.hp+d.heal+(d.healMom&&m>=5?d.healMom:0));
+ if(d.chg)r.chg.push(d.chg);
+ if(d.ritual&&r.burnT)r.chg.push(d.ritual);
+ if(d.retain)r.retain=1;
+ if(d.thorns)r.thorns+=d.thorns;
+ if(d.colossus)r.colossus=1;
+ if(d.plating)r.plating+=d.plating;
+ if(d.dbl)r.dbl=1;
+ if(d.freeNext)r.freeNext=1;
+ if(d.upHand){for(const x of shuffle(r.hand.filter(canUp)).slice(0,d.upHand))upgrade(x);}
+ if(d.atkUses){let k=0;for(const x of r.hand)if(k<d.atkUses&&CARDS[x.id].t==='atk'&&!x.cp&&!CARDS[x.id].x){x.n++;k++;}}
+ if(d.top&&r.discard.length)r.draw.push(r.discard.pop());
+ if(d.infernal){const ids=REWARD_IDS.filter(id=>CARDS[id].t==='atk'&&!CARDS[id].mid&&!CARDS[id].pact);r.hand.push(inst(s,pick(ids),{cp:1,n:1,up:d.infUp?1:0}));}
+ if(d.stoke){const all=r.hand.splice(0);for(const x of all)burn(s,x);const ids=REWARD_IDS.filter(id=>!CARDS[id].mid&&!CARDS[id].pact);for(let i=0;i<all.length;i++)r.hand.push(inst(s,pick(ids),{cp:1,n:1,up:d.stokeUp?1:0}));}
+ if(d.pw)for(const k in d.pw)r.pw[k]=(r.pw[k]||0)+d.pw[k];
+ if(d.draw)drawCards(s,d.draw+(morn&&d.mDraw?d.mDraw:0)+f.drawPlus);
+ if(d.noDraw)r.noDraw=1;
+ if(d.pillage){for(let g=0;g<10;g++){const before=r.hand.length;if(!drawCards(s,1))break;if(r.hand.length===before)continue;if(CARDS[r.hand[r.hand.length-1].id].t!=='atk')break;}}
+ if(d.havoc)playTop(s,d.havoc);
+ if(d.cascade)playTop(s,d.cascade);
+}
+function play(s,hi,ti){
+ const r=s.run,c=r.hand[hi];if(!c)return 'Нет карты';const d=stats(c);
+ const why=canPlay(s,c);if(why)return why;
+ const tgt=d.tg?r.enemies[ti]:null;
+ if(d.tg&&!tgt)return 'Выберите цель';
+ r.hand.splice(hi,1);r.depth=0;
+ playCard(s,c,tgt);
+ const k=killCheck(s);for(const e of r.enemies)e.bounty=0;return k;
+}
+function rollCard(w,except){const tot=Object.values(w).reduce((a,b)=>a+b,0);let x=Math.random()*tot;
+ for(const [k,v] of Object.entries(w)){if((x-=v)<0){const ids=REWARD_IDS.filter(id=>CARDS[id].r===k&&!except.includes(id));return ids.length?pick(ids):null;}}return null;}
+function completeTask(s,i){
+ const r=s.run,t=r.tasks[i];if(!t||t.done||r.pending)return null;t.done=1;
+ const g={str:0,blk:0,hp:0,chg:0,lock:0};
+ /* lock: эффект за задание, который честно не откатить (заряды, улучшения, урон врагам) — тогда «Отменить» недоступно. */
+ if(r.pw.taskChg||r.pw.aggro||(r.pw.taskHp&&(r.pw.hpDmg||r.pw.hpStr))||(r.pw.taskBlk&&r.pw.blkDmg))g.lock=1;
+ if(r.pw.taskStr){r.str+=r.pw.taskStr;g.str=r.pw.taskStr;}
+ if(r.pw.taskBlk){g.blk=gainBlock(s,r.pw.taskBlk);}
+ if(r.pw.taskHp){g.hp=loseHp(s,r.pw.taskHp);}
+ if(r.pw.taskChg){r.chg.push(r.pw.taskChg);g.chg=1;}
+ for(let k=0;k<(r.pw.aggro||0);k++){const a=r.discard.filter(x=>CARDS[x.id].t==='atk');if(!a.length)break;const x=pick(a);r.discard.splice(r.discard.indexOf(x),1);upgrade(x);r.hand.push(x);}
+ t.g=g;t.card=null;
+ if(r.pw.taskAll||r.pw.taskVuln||r.pw.taskUse||habitSum(r,'taskGold'))g.lock=1;
+ if(r.pw.taskAll)for(const e of r.enemies)dmgTo(s,e,r.pw.taskAll);
+ for(let k=0;k<(r.pw.taskVuln||0);k++){const live=r.enemies.filter(e=>e.hp>0);if(live.length)applyVuln(s,pick(live),1);}
+ for(let k=0;k<(r.pw.taskUse||0);k++){const h=r.hand.filter(x=>!x.cp&&!CARDS[x.id].x&&!CARDS[x.id].unpl);if(h.length)pick(h).n++;}
+ const tg=habitSum(r,'taskGold');if(tg){s.gold+=tg;r.goldEarned+=tg;}
+ const msgs=[];
+ if(t.r==='r'&&removeCurses(s,'procrast')){g.lock=1;msgs.push('Прокрастинация ушла');}
+ if(mom(r)>=3&&removeCurses(s,'fatigue')){g.lock=1;msgs.push('Усталость ушла');}
+ if(removeCurses(s,'distraction')){g.lock=1;msgs.push('Отвлечение: за это задание карты нет');return msgs.concat(killCheck(s));}
+ /* Модификаторы награды: Challenge повышает уровень, Bonus Round сдвигает редкость, Incentive даёт больше вариантов. */
+ let tier=t.r;g.prev={rwN:r.rwN,rwUp:r.rwUp,chal:r.chal};
+ if(r.chal&&tier!=='r'&&(r.chal>1||tier==='c')){tier=tier==='c'?'u':'r';r.chal=0;}
+ let w=t.feat?{r:100}:Object.assign({},TASK_RW[tier].w);
+ if(r.rwUp>0&&!t.feat){const nw={};for(const [k,v] of Object.entries(w)){const k2=k==='c'?'u':'r';nw[k2]=(nw[k2]||0)+v;}w=nw;r.rwUp--;}
+ const N=t.feat?t.feat:(r.rwN||r.rwDay||3);r.rwN=0;
+ const cards=[];let guard=0;while(cards.length<N&&guard++<80){const id=rollCard(w,cards);if(id)cards.push(id);}
+ r.pending={ti:i,task:t.n,r:tier,cards};
+ const kills=killCheck(s);if(kills.length)g.lock=1;
+ return msgs.concat(kills);
+}
+function take(s,id){
+ const r=s.run,p=r.pending;if(!p||!p.cards.includes(id))return;
+ const c=inst(s,id);r.hand.push(c);const t=r.tasks[p.ti];if(t)t.card=c.u;r.pending=null;
+}
+function canUndo(s,i){const r=s.run,t=r.tasks[i];if(!t||!t.done||(t.g&&t.g.lock))return false;
+ return !!((r.pending&&r.pending.ti===i)||(t.card&&r.hand.some(c=>c.u===t.card)));}
+function undo(s,i){
+ const r=s.run,t=r.tasks[i];if(!canUndo(s,i))return t&&t.g&&t.g.lock?'Таланты уже сработали за это задание — отменить нельзя.':'Карта за это задание уже разыграна — отменить нельзя.';
+ if(r.pending&&r.pending.ti===i)r.pending=null;
+ else{const hi=r.hand.findIndex(c=>c.u===t.card);r.hand.splice(hi,1);}
+ if(t.g){r.str-=t.g.str;r.block=Math.max(0,r.block-t.g.blk);r.hp+=t.g.hp||0;if(t.g.chg&&r.chg.length)r.chg.pop();if(t.g.prev)Object.assign(r,t.g.prev);}
+ t.done=0;t.card=null;t.g=null;return 'Задание снова не выполнено.';
+}
+function openPick(s,kind){const r=s.run;if((kind==='upgrade'&&r.ups>0)||(kind==='remove'&&r.rms>0)||(kind==='charge'&&r.chg.length))r.pick=kind;}
+function deckPick(s,u){
+ const r=s.run;if(!r.pick)return;
+ if(r.pick==='upgrade'){const c=allCards(s).find(c=>c.u===u);if(!c||!canUp(c)||r.ups<1)return;upgrade(c);r.ups--;}
+ else if(r.pick==='charge'){const c=allCards(s).find(c=>c.u===u);if(!c||!r.chg.length)return;c.n+=r.chg.shift();}
+ else{if(r.rms<1)return;for(const k of ['hand','draw','discard']){const i=r[k].findIndex(c=>c.u===u);if(i>=0){r[k].splice(i,1);r.rms--;break;}}}
+ r.pick=null;
+}
+function buy(s,i){const it=s.shop[i];if(!it||s.gold<it.p)return 0;s.gold-=it.p;s.history.unshift({n:it.n,p:it.p,d:new Date().toLocaleString('ru-RU')});if(s.history.length>100)s.history.length=100;return 1;}
+function bossFight(s){return s.run.enemies.some(e=>e.tier==='boss');}
+function bossTomorrow(s){return s.run.day===RUN_DAYS-BOSS_DAYS-1;}
+function equip(s,u){if(bossFight(s))return;const g=s.chest.find(x=>x.u===u);if(!g)return;const sl=GEAR[g.id].s;s.equip[sl]=s.equip[sl]===u?null:u;s.run.hp=Math.min(s.run.hp,maxHp(s));}
+function abandon(s){endRun(s,'abandon');}
+function dayStr(ms){const d=new Date(ms);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
+function sh(s){return s.sleepH==null?4:s.sleepH;}
+function today(s){return dayStr(Date.now()+s.offset*864e5-sh(s)*36e5);}
+function nextNight(s){const now=Date.now();const d=new Date(now-sh(s)*36e5);d.setHours(0,0,0,0);d.setDate(d.getDate()+1);d.setHours(sh(s));return d.getTime()-now;}
+function diffDays(a,b){const pa=a.split('-').map(Number),pb=b.split('-').map(Number);return Math.round((Date.UTC(pb[0],pb[1]-1,pb[2])-Date.UTC(pa[0],pa[1]-1,pa[2]))/864e5);}
+function sync(s){
+ const t=today(s);if(!s.lastDate){s.lastDate=t;return [];}
+ const n=Math.min(40,diffDays(s.lastDate,t));if(n<=0)return [];
+ const all=[];for(let i=0;i<n;i++){s._dayDate=addDays(s.lastDate,i+1);all.push(...night(s));}delete s._dayDate;
+ s.lastDate=t;if(all.length)s.report=all;return all;
+}
+const PW = {taskStr:n=>`за каждое задание +${n} силы`,taskBlk:n=>`за каждое задание +${n} блока`,taskHp:n=>`за каждое задание −${n} HP`,taskChg:n=>`за каждое задание +${n} использования выбранной карте`,
+ atkBlk:n=>`каждая атака +${n} блока`,burnBlk:n=>`каждая сожжённая карта +${n} блока`,burnDraw:n=>`каждая сожжённая карта — взять ${n}`,
+ blkDmg:n=>`получая блок — ${n} урона случайному врагу`,hpStr:n=>`теряя HP днём — +${n} силы`,hpDmg:n=>`теряя HP днём — ${n} урона всем`,
+ cruel:n=>`уязвимые получают ещё +${n}% урона`,vicious:n=>`накладывая уязвимость — взять ${n}`,juggle:()=>'копия третьей атаки за день — в руку',
+ stampede:n=>`ночью до ударов: ${n} случайная атака из руки играется сама`,aggro:n=>`за каждое задание: атака из сброса в руку и улучшается`,
+ hell:()=>'взятые карты Strike играются сами',unmov:()=>'первый блок с карты за день удваивается',
+ taskAll:n=>`за каждое задание ${n} урона всем врагам`,taskVuln:n=>`за каждое задание уязвимость +1 случайному врагу`+(n>1?` (×${n})`:''),taskUse:n=>`за каждое задание +1 использование случайной карте в руке`+(n>1?` (×${n})`:'')};
+const HB = {mBlk:n=>`каждое утро +${n} блока`,mDraw:n=>`каждое утро +${n} карта в руку`,mVulnAll:n=>`каждое утро всем врагам уязвимость +${n}`,
+ streakDmg:n=>n>1?`все атаки +1 урона за каждые ${n} дня 🔥 (не больше +10)`:'все атаки +1 урона за каждый день 🔥 (не больше +10)',taskGold:n=>`каждое задание +${n} золота`};
+function habitText(h){return Object.entries(h||{}).filter(([k,v])=>v&&HB[k]).map(([k,v])=>HB[k](v));}
+function pwText(pw){return Object.entries(pw||{}).filter(([k,v])=>v&&PW[k]).map(([k,v])=>PW[k](v));}
+function cardText(c,s,tgt){const d=stats(c),p=[];
+ if(d.unpl)return d.curse||'Нельзя разыграть. Исчезнет при перетасовке.';
+ if(d.mid)p.push(`Только если за забег сожжено ${d.mid}+ карт`);
+ if(d.pact)p.push(`Только если сегодня сожжено ${d.pact}+ карт`);
+ if(d.hp)p.push('Потерять '+d.hp+' HP');
+ const num=(v,b)=>s&&v!=null&&v!==b?`⟦${v}|${b}⟧`:String(b);
+ if(d.blk)p.push('Блок '+num(blkPreview(s,c),d.blk)+(d.eye?' (×2, если сегодня сжигали карту)':''));
+ if(d.blkMom)p.push((d.blk?'':'Блок ')+'+'+d.blkMom+' за каждое ⚡');
+ if(d.mBlk)p.push('🌅 ещё '+d.mBlk+' блока');
+ if(d.blkMul)p.push(`Блок ${d.blkMul} × ⚡ (минимум ${d.blkMin})`);
+ if(d.wind)p.push('Сжечь все не-атаки в руке: +'+d.wind+' блока за каждую');
+ if(d.burnRnd)p.push('Сжечь карту из руки'+(d.thrash?'':' (проклятие или с наименьшим запасом)'));
+ if(d.fiend)p.push('Сжечь всю руку: '+d.fiend+' урона за каждую карту');
+ else if(d.perfect)p.push(`Урон ${d.dmg}. Если сегодня выполнено 2+ сложных задания — вместо этого ${d.perfect} урона всем`);
+ else if(d.t==='atk'&&!d.momMul&&!d.backlog){const v=s?atkPreview(s,c,tgt):null;let t=d.bs?(s?'Урон '+num(v,-1)+' — ':'')+'равен вашему блоку'+(d.dmg?' + '+d.dmg:''):'Урон '+num(v,d.dmg);if(d.hits>1)t+=' ×'+d.hits;if(d.all)t+=' всем';if(d.rnd)t+=' случайным';
+  p.push(t);}
+ if(d.pst)p.push('+'+d.pst+' за каждую карту Strike в колоде');
+ if(d.ash)p.push('+'+d.ash+' за каждую карту, сожжённую сегодня');
+ if(d.bully)p.push('+'+d.bully+' за каждый заряд уязвимости цели, снимает всю уязвимость');
+ if(d.dmgMom)p.push('+'+d.dmgMom+' за каждое ⚡');
+ if(d.mDmg)p.push('🌅 +'+d.mDmg+' урона');
+ if(d.sDmg)p.push('При 🔥 3+ ещё +'+d.sDmg);
+ if(d.hDmg)p.push(`Если сегодня выполнено сложное задание: +${d.hDmg} урона`+(d.hVuln?` и уязвимость +${d.hVuln}`:''));
+ else if(d.hVuln)p.push(`Если сегодня выполнено сложное задание: уязвимость +${d.hVuln}`);
+ if(d.backlog)p.push(`${d.backlog} урона всем за каждое тривиальное задание, сделанное сегодня`);
+ if(d.momMul)p.push((s?'Урон '+num(atkPreview(s,c,tgt),-1)+' — ':'Урон ')+`${d.momMul} × ⚡, минимум ${d.momMin}`);
+ if(d.sPer)p.push(`+${d.sPer} за каждый день 🔥 (до +${d.sCap})`);
+ if(d.bounty)p.push('Если убивает — золото ×2');
+ if(d.momVuln)p.push(`Уязвимость +1 за каждые ${d.momVuln} ⚡`);
+ if(d.mVulnB)p.push('🌅 уязвимость ещё +'+d.mVulnB);
+ if(d.dismantle)p.push('Если цель уязвима — бьёт дважды');
+ if(d.spite)p.push('Если сегодня теряли HP — бьёт '+times(d.spite));
+ if(d.tear)p.push('+1 удар за каждую потерю HP сегодня');
+ if(d.thrash)p.push('Сжечь атаку из руки и добавить её урон');
+ if(c.rmp)p.push('Уже усилена на +'+c.rmp);
+ if(d.rampage)p.push('После удара урон этой карты +'+d.rampage+' навсегда');
+ if(d.feed)p.push('Добил — +'+d.feed+' к макс. HP до конца забега');
+ if(d.stomp)p.push('Если сегодня сыграно 3+ атак — не тратит использование');
+ if(d.howl)p.push('Если сгорела сегодня — ночью бьёт всех ещё раз');
+ if(d.vuln)p.push('Уязвимость +'+d.vuln);
+ if(d.vulnAll)p.push('Уязвимость всем +'+d.vulnAll);
+ if(d.dblVuln)p.push('Удвоить уязвимость цели');
+ if(d.weak)p.push('Слабость +'+d.weak);
+ if(d.dominate)p.push('+1 силы за каждый заряд уязвимости цели');
+ if(d.str)p.push('+'+d.str+' силы до ночи');
+ if(d.foeStr)p.push('Враг навсегда +'+d.foeStr+' к атаке');
+ if(d.mangle)p.push('Атака врага этой ночью −'+d.mangle);
+ if(d.next)p.push('Следующая атака +'+d.next+' за удар');
+ if(d.colossus)p.push('Этой ночью уязвимые враги бьют вдвое слабее');
+ if(d.thorns)p.push('Этой ночью каждый удар врага — '+d.thorns+' урона ему');
+ if(d.plating)p.push('Броня +'+d.plating+': каждую ночь блок, −1 за каждый пропущенный удар');
+ if(d.retain)p.push('Блок доживёт до завтра');
+ if(d.dbl)p.push('Следующая атака сыграется дважды');
+ if(d.freeNext)p.push('Следующая атака не тратит использование');
+ if(d.upHand)p.push(d.upHand>1?'Улучшить '+d.upHand+' карты в руке':'Улучшить карту в руке');
+ if(d.atkUses)p.push('+1 использование атакам в руке (до '+d.atkUses+')');
+ if(d.heal)p.push('Лечение '+d.heal);
+ if(d.chg)p.push('+'+d.chg+' использования выбранной карте');
+ if(d.ritual)p.push('Если сегодня сжигали карту: +'+d.ritual+' использования выбранной карте');
+ if(d.drum)p.push('Когда сгорит: +'+d.drum+' использования выбранной карте');
+ if(d.draw)p.push('Взять '+d.draw);
+ if(d.mDraw)p.push('🌅 взять ещё '+d.mDraw);
+ if(d.mStr)p.push('🌅 +'+d.mStr+' силы до ночи');
+ if(d.healMom)p.push('При ⚡ 5+ лечение ещё +'+d.healMom);
+ if(d.coBlk)p.push(`При ⚡ 5+: блок ${d.coBlk} и взять 1`);
+ if(d.rwN)p.push(`Следующая награда за задание — выбор из ${d.rwN}`);
+ if(d.rwUp)p.push('Следующая награда за задание на ступень редкости выше');
+ if(d.chal)p.push(d.chal>1?'Следующее выполненное задание (не сложное) засчитывается на уровень выше':'Следующее выполненное тривиальное задание засчитывается как лёгкое');
+ if(d.mentor)p.push(`Улучшить ${d.mentor} карты`);
+ if(d.feat)p.push(`Добавить сегодня ещё одно сложное задание. Награда за него — выбор из ${d.feat} редких карт`);
+ if(d.noDraw)p.push('До ночи больше не брать');
+ if(d.pillage)p.push('Брать, пока не придёт не-атака');
+ if(d.top)p.push('Последнюю карту из сброса — наверх колоды');
+ if(d.havoc)p.push(d.havoc>1?'Сыграть '+d.havoc+' верхние карты колоды':'Сыграть верхнюю карту колоды');
+ if(d.cascade)p.push('Сыграть '+d.cascade+' верхние карты колоды');
+ if(d.infernal)p.push('В руку: случайная атака'+(d.infUp?'+':'')+' на 1 раз');
+ if(d.stoke)p.push('Сжечь руку, взамен столько же случайных карт'+(d.stokeUp?'+':'')+' на 1 раз');
+ if(d.clone)p.push('Копия на 1 раз — в сброс');
+ if(d.pw)p.push('До ночи: '+pwText(d.pw).join(', '));
+ if(d.habit)p.push('Уклад, пока жива 🔥: '+habitText(d.habit).join(', '));
+ return p.join('. ')+'.';
+}
+function intentText(e,s){const i=e.intent;if(!i)return '—';
+ if(i.k==='S')return '💫 оглушён';
+ const hit=enemyHit(s,e,i.n)+(i.h>1?'×'+i.h:'');
+ if(i.k==='B')return '🗡️'+hit+' + 📣 всем +1';
+ if(i.k==='H')return '💥 '+hit;
+ if(i.k==='D')return '🛡️'+i.b+' · 🗡️'+hit;
+ if(i.k==='C')return '🗡️'+hit+' + 🌀';
+ return '🗡️ '+hit;
+}
+function incoming(s){let t=0;for(const e of s.run.enemies){const i=e.intent;if(!i||e.stun||i.k==='S')continue;t+=enemyHit(s,e,i.n)*(i.h||1);}return t;}
+/* События дня (v0.8): при первом открытии дня. Колода событий перемешивается, выпадают по очереди; кончились — перемешать заново.
+   opts: l — кнопка, can(s) — доступна ли, fx(s) — эффект, возвращает строку для журнала. */
+const rare=k=>REWARD_IDS.filter(id=>CARDS[id].r===k);
+const live=s=>s.run.enemies.filter(e=>e.hp>0);
+const EVENTS = {
+ dawn:{e:'🌅',n:'Ранний рассвет',t:'Солнце встало раньше обычного. Сегодня «утро» для карт длится до 14:00.',
+  opts:[{l:'Отлично',fx:s=>{s.run.mornEnd=14;return 'Утро до 14:00';}}]},
+ merchant:{e:'🧳',n:'Странствующий кузнец',t:'Кузнец предлагает поработать над вашими картами — за плату.',
+  opts:[{l:'Заплатить 15 🪙: улучшить 2 карты',can:s=>s.gold>=15,fx:s=>{s.gold-=15;s.run.ups+=2;return '−15 золота, 2 улучшения';}},{l:'Пройти мимо',fx:()=>'Кузнец ушёл'}]},
+ altar:{e:'🩸',n:'Алтарь крови',t:'Камень жадно ждёт крови. Взамен он что-то обещает.',
+  opts:[{l:'−8 HP: редкая карта в руку',fx:s=>{const r=s.run;r.hp=Math.max(1,r.hp-8);const c=inst(s,pick(rare('r')));r.hand.push(c);return '−8 HP, получена '+CARDS[c.id].n;}},{l:'Уйти',fx:()=>'Алтарь остался позади'}]},
+ fog:{e:'🌫️',n:'Туман',t:'В густом тумане вы растеряли часть снаряжения. 2 случайные карты из руки уходят в сброс.',
+  opts:[{l:'Ничего не поделать',fx:s=>{const r=s.run;let k=0;for(let i=0;i<2&&r.hand.length;i++){r.discard.push(r.hand.splice(rnd(r.hand.length),1)[0]);k++;}return k+' карты ушли в сброс';}}]},
+ tailwind:{e:'🍃',n:'Попутный ветер',t:'День начинается легко. Возьмите 2 карты.',
+  opts:[{l:'Взять',fx:s=>{drawCards(s,2);return '+2 карты';}}]},
+ spring:{e:'⛲',n:'Родник',t:'Чистая холодная вода. Можно напиться сейчас или набрать с собой.',
+  opts:[{l:'Напиться: +12 HP',fx:s=>{const r=s.run;r.hp=Math.min(maxHp(s),r.hp+12);return '+12 HP';}},{l:'Набрать: +4 к макс. HP до конца забега',fx:s=>{s.run.bonusHp+=4;s.run.hp+=4;return '+4 к макс. HP';}}]},
+ forge:{e:'⚒️',n:'Брошенная кузница',t:'Горн ещё тёплый. Времени хватит только на одно дело.',
+  opts:[{l:'Улучшить карту',fx:s=>{s.run.ups++;return '+1 улучшение';}},{l:'Удалить карту',fx:s=>{s.run.rms++;return '+1 удаление';}}]},
+ dare:{e:'🎯',n:'Вызов дня',t:'Голос из таверны: «Спорим, сегодня не сделаешь 7 дел?» Проигрыш ничего не стоит.',
+  opts:[{l:'Принять: 7+ заданий — +25 🪙 ночью',fx:s=>{s.run.dare={n:7,g:25};return 'Вызов принят: 7 заданий';}},{l:'Не сегодня',fx:()=>'Вызов отклонён'}]},
+ restless:{e:'🌕',n:'Беспокойная ночь',t:'Полнолуние. Этой ночью каждый враг бьёт на 2 сильнее.',
+  opts:[{l:'Готовиться',fx:s=>{for(const e of s.run.enemies)e.mangle=(e.mangle||0)-2;return 'Враги этой ночью +2';}}]},
+ ambush:{e:'🏹',n:'Засада',t:'Вы заметили врагов раньше, чем они вас. Можно ударить первым — но и самому подставиться.',
+  opts:[{l:'Напасть: всем врагам 8 урона, вам −4 HP',fx:s=>{const r=s.run;for(const e of r.enemies)dmgTo(s,e,8);r.hp=Math.max(1,r.hp-4);const k=killCheck(s);return 'Засада: 8 урона всем'+(k.length?'; '+k.join('; '):'');}},{l:'Обойти',fx:()=>'Вы обошли засаду'}]},
+ find:{e:'🎒',n:'Находка',t:'На обочине чужой мешок. Внутри — что-то полезное.',
+  opts:[{l:'Забрать',fx:s=>{const c=inst(s,pick(rare('u')));s.run.hand.push(c);return 'Найдена карта '+CARDS[c.id].n;}}]},
+ chest:{e:'🧰',n:'Проклятый сундук',t:'Сундук полон монет, но от него тянет холодом.',
+  opts:[{l:'Открыть: +30 🪙 и проклятие в колоду',fx:s=>{s.gold+=30;s.run.goldEarned+=30;const cu=inst(s,pick(CURSES));s.run.draw.splice(rnd(s.run.draw.length+1),0,cu);return '+30 золота, проклятие '+CARDS[cu.id].n;}},{l:'Не трогать',fx:()=>'Сундук остался закрытым'}]},
+ inspire:{e:'💡',n:'Вдохновение',t:'Голова ясная. Сегодня каждая награда за задание — выбор из 4 карт.',
+  opts:[{l:'В дело',fx:s=>{s.run.rwDay=4;return 'Сегодня награды из 4 карт';}}]},
+ reinforce:{e:'🪖',n:'Подкрепление',t:'К слабому врагу подошла подмога: его HP +50%.',
+  opts:[{l:'Посмотрим',fx:s=>{const e=s.run.enemies[0];const add=Math.round(e.maxHp*0.5);e.maxHp+=add;e.hp+=add;return e.n+': +'+add+' HP';}}]},
+ bounty:{e:'📜',n:'Охота за головами',t:'На доске объявлений награды. Сегодня за каждого убитого врага — двойное золото.',
+  opts:[{l:'Принять',fx:s=>{s.run.goldDay=2;return 'Сегодня золото за врагов ×2';}}]},
+ insomnia:{e:'🥱',n:'Бессонница',t:'Вы плохо спали. В руку приходит Fatigue — уйдёт после 3 заданий за день.',
+  opts:[{l:'Кофе в помощь',fx:s=>{s.run.hand.push(inst(s,'fatigue'));return 'Fatigue в руке';}}]}
+};
+function drawEvent(s){if(!s.evBag||!s.evBag.length)s.evBag=shuffle(Object.keys(EVENTS));return s.evBag.pop();}
+function resolveEvent(s,i){const r=s.run;const ev=EVENTS[r.event];if(!ev){r.event=null;return '';}
+ const o=ev.opts[i];if(!o||(o.can&&!o.can(s)))return '';const msg=o.fx(s);r.event=null;const line=`${ev.e} ${ev.n}: ${msg}`;log(s,line);return line;}
+return {QUOTA,QUOTA_DEF,clampQuota,tid,isWeekend,EVENTS,resolveEvent,TRAITS,RUN_DAYS,BOSS_DAYS,CARDS,GEAR,SLOTS,TIER,TASK_RW,REWARD_IDS,CURSES,newState,newRun,night,play,completeTask,take,undo,canUndo,canPlay,canUp,openPick,deckPick,allCards,buy,equip,bossFight,bossTomorrow,abandon,sync,today,nextNight,migrate,cardText,intentText,incoming,stats,fx,maxHp,startDay,pwText,habitText,mom,isMorning,days,baseUses,weakMul,upgrade};
+})();
+</script>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const KEY='kolodadel.v1';
+const TYPE={atk:'Атака',skl:'Навык',pow:'Талант',curse:'Проклятие'};
+let S=null, ui={tab:'battle',sel:-1,hint:'',modal:null,hero:false}, cloud='local', saveT=null, writing=false, dirty=false;
+
+/* Синхронизация через секретный GitHub Gist. Токен (только scope gist) и id гиста — в localStorage устройства, не в коде.
+   sy.base — метка at последнего сейва, который это устройство видело в гисте. Правило одно: если в гисте at > base,
+   значит писало другое устройство — берём гист (локальные несинхронизированные шаги проигрывают). Пока первая
+   загрузка не прошла (ready=false), ничего не пишем: так устаревшее устройство не затрёт свежий сейв своей ночью. */
+const SYNC_KEY='deckorum.sync', GFILE='deckorum-save.json', GAPI='https://api.github.com/gists';
+let sy={};try{sy=JSON.parse(localStorage.getItem(SYNC_KEY)||'{}')||{};}catch(e){}
+let ready=false, syErr='';
+if(sy.tok)cloud='wait';
+function sySave(){try{localStorage.setItem(SYNC_KEY,JSON.stringify(sy));}catch(e){}}
+async function gh(path,opt){const r=await fetch(GAPI+path,Object.assign({cache:'no-store'},opt||{},{headers:{Authorization:'Bearer '+sy.tok,Accept:'application/vnd.github+json','Content-Type':'application/json'}}));
+ if(!r.ok)throw new Error(String(r.status));return r.json();}
+async function findGist(){for(let p=1;p<=10;p++){const l=await gh('?per_page=100&page='+p);const g=l.find(x=>x.files&&x.files[GFILE]);if(g)return g.id;if(l.length<100)break;}
+ const at=S.at||Date.now();S.at=at;const g=await gh('',{method:'POST',body:JSON.stringify({description:'Deckorum save',public:false,files:{[GFILE]:{content:JSON.stringify(S)}}})});
+ sy.base=at;return g.id;}
+async function remote(){const g=await gh('/'+sy.gist);const f=g.files&&g.files[GFILE];if(!f)return null;
+ let c=f.content;if(f.truncated)c=await (await fetch(f.raw_url,{cache:'no-store'})).text();return JSON.parse(c);}
+function newer(c){return c&&c.at&&(c.poolsV||1)>=2&&c.at>(sy.base||0);}
+function fail(e){cloud='err';syErr=e&&e.message==='401'?'Токен не подходит или отозван.':e&&e.message==='404'?'Гист не найден.':'';
+ if(e&&e.message==='404'){delete sy.gist;delete sy.base;sySave();}}
+function loadLocal(){try{const j=localStorage.getItem(KEY);if(j)return JSON.parse(j);}catch(e){}return null;}
+function save(){S.at=Date.now();try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}
+ clearTimeout(saveT);saveT=setTimeout(push,1200);}
+async function push(){if(!sy.tok||!ready)return;if(writing){dirty=true;return;}writing=true;
+ try{if(!sy.gist){sy.gist=await findGist();sySave();}
+  const c=await remote();
+  if(newer(c)){adopt(c);sy.base=c.at;sySave();ui.hint='Подтянут сейв с другого устройства.';tick();}
+  else{const at=S.at,body=JSON.stringify({files:{[GFILE]:{content:JSON.stringify(S)}}});
+   await gh('/'+sy.gist,{method:'PATCH',body});sy.base=at;sySave();}
+  cloud='cloud';syErr='';}catch(e){fail(e);}
+ writing=false;renderFoot();if(dirty){dirty=false;push();}}
+function adopt(s){S=G.migrate(s);if(S.migrated){delete S.migrated;save();}}
+/* true, если сейв подменён гистом */
+async function pull(){if(!sy.tok||writing)return false;let got=false;
+ try{if(!sy.gist){sy.gist=await findGist();sySave();}
+  const c=await remote();
+  if(newer(c)){adopt(c);sy.base=c.at;sySave();got=true;}
+  cloud='cloud';syErr='';ready=true;
+  if(S.at>(sy.base||0))save();}catch(e){fail(e);if(e&&e.message!=='401')ready=true;}
+ return got;}
+function tick(){const lines=G.sync(S);if(lines.length)save();render();}
+const hh=h=>String(h).padStart(2,'0')+':00';
+function left(){const m=Math.max(0,Math.round(G.nextNight(S)/6e4));return m>=60?Math.floor(m/60)+' ч '+(m%60)+' мин':m+' мин';}
+const nightH=()=>S.sleepH==null?4:S.sleepH;
+
+/* attr — готовые атрибуты кнопки (data-i, data-take, data-pick) */
+/* ⟦сейчас|база⟧ → число, зелёное если выше базы, красное если ниже (база −1 — без базы, всегда зелёное) */
+const liveNums=t=>t.replace(/⟦(-?\d+)\|(-?\d+)⟧/g,(m,v,b)=>+b<0?`<b class="buff">${v}</b>`:+v>+b?`<b class="buff">${v}</b>`:`<b class="nerf">${v}</b>`);
+function cardHTML(c,attr,cls,live){const d=G.CARDS[c.id];const n=c.n!=null?c.n:G.baseUses(c.id);
+ const uses=d.unpl?'✖':(c.cp||d.x)?'1':n;
+ const ty=(d.habit?'Уклад':TYPE[d.t]||'')+(c.cp?' · копия':d.x?' · одноразовая':'');
+ const why=live&&S.run.hand.includes(c)?G.canPlay(S,c):null;
+ return `<button class="card t-${d.t} r-${d.r}${c.up?' up':''}${why?' no':''}${cls||''}" ${attr||''} aria-label="${esc(d.n)}"><span class="frame"></span><span class="uses" title="Использований осталось">${uses}</span>
+ <span class="cn">${esc(d.n)}${c.up?'+':''}</span><span class="art">${d.e}</span><span class="ty">${ty}</span><span class="tx"><span>${liveNums(esc(G.cardText(c,live?S:null)))}</span></span></button>`;}
+
+function foeHTML(e,i,tg){const ch=[];
+ if(e.vuln)ch.push(`<span class="chip" title="Уязвимость: получает больше урона">🎯${e.vuln}</span>`);
+ if(e.weak)ch.push(`<span class="chip" title="Слабость: бьёт слабее">🥀${e.weak}</span>`);
+ if(e.str)ch.push(`<span class="chip" title="Атака">💪${e.str>0?'+':''}${e.str}</span>`);
+ if(e.mangle)ch.push(`<span class="chip" title="Изменение атаки этой ночью">${e.mangle>0?'−'+e.mangle:'+'+(-e.mangle)}🌙</span>`);
+ if(e.sick)ch.push('<span class="chip" title="Новичок: пришёл сегодня, этой ночью бьёт вполсилы">🐣</span>');
+ if(e.tr&&G.TRAITS[e.tr])ch.push(`<span class="chip" title="${esc(G.TRAITS[e.tr].d)}">${esc(G.TRAITS[e.tr].l)}</span>`);
+ return `<div class="foe ${e.tier}${tg?' tgt':''}" data-f="${i}" ${tg?'role="button" tabindex="0"':''} title="${esc(e.n)} · ${esc(G.TIER[e.tier].l)}">
+ <div class="intent">${esc(G.intentText(e,S))}</div><div class="em">${e.e}</div><div class="nm">${esc(e.n)}</div>
+ <div class="hpb">${e.block?`<span class="blk">🛡${e.block}</span>`:''}<i style="width:${Math.max(0,e.hp/e.maxHp*100)}%"></i><b>${Math.max(0,e.hp)}/${e.maxHp}</b></div>
+ ${ch.length?`<div class="chips">${ch.join('')}</div>`:''}</div>`;}
+
+const TWO=6; /* с 6 карт рука — в два ряда */
+function battleHTML(){const r=S.run,two=r.hand.length>=TWO,mh=G.maxHp(S),f=G.fx(S),str=r.str+f.str,inc=G.incoming(S),net=Math.max(0,inc-r.block);
+ const sel=ui.sel>=0?r.hand[ui.sel]:null,tg=!!(sel&&G.CARDS[sel.id].tg&&!G.canPlay(S,sel));
+ const hc=[];if(str)hc.push(`<span class="chip" title="Сила">💪${str}</span>`);if(f.dex)hc.push(`<span class="chip" title="Ловкость">🤸${f.dex}</span>`);
+ if(r.next)hc.push(`<span class="chip" title="Следующая атака">🎯+${r.next}</span>`);if(r.plating)hc.push(`<span class="chip" title="Stone Armor: блок каждую ночь">🪨${r.plating}</span>`);if(r.thorns)hc.push(`<span class="chip" title="Ответный урон этой ночью">🌵${r.thorns}</span>`);
+ G.pwText(r.pw).forEach(x=>hc.push(`<span class="chip pw" title="Талант до ночи">✨ ${esc(x)}</span>`));
+ (r.habits||[]).forEach(c=>hc.push(`<span class="chip hb" title="Уклад: ${esc(G.habitText(G.stats(c).habit).join(', '))}">🏛️ ${esc(G.CARDS[c.id].n)}</span>`));
+ const warn=G.bossFight(S)?`<div class="warn">☠️ Бой с боссом — переодеться нельзя.</div>`:G.bossTomorrow(S)?`<div class="warn">☠️ Завтра бой с боссом (${G.BOSS_DAYS} дня). Переодеться можно до ночи.</div>`:'';
+ const hint=ui.hint?`<div class="hint now">${esc(ui.hint)}</div>`:`<div class="hint">${r.log.length?esc(r.log[0]):'Выполняйте задания — за каждое выбираете карту в руку.'}</div>`;
+ let zoom='';
+ if(sel){const d=G.CARDS[sel.id],why=G.canPlay(S,sel);
+  zoom=`<div class="zoom${two?' two':''}">${cardHTML(sel,'','',1)}<div class="msg">${why?esc(why):d.tg?'Нажмите на врага, чтобы ударить.':'<button class="btn pri" data-act="play">Сыграть</button>'}</div></div>`;}
+ return `${warn}<div class="foes">${r.enemies.map((e,i)=>foeHTML(e,i,tg)).join('')}</div>
+ <button class="herobar" data-act="hero" aria-label="Герой и экипировка"><div class="row1"><span class="who">⚔️ Латник</span><div class="hpb">${r.block?`<span class="blk">🛡${r.block}</span>`:''}<i style="width:${r.hp/mh*100}%"></i><b>❤️ ${r.hp}/${mh}</b></div><span class="open">🎒 ›</span></div>
+ ${hc.length?`<div class="chips">${hc.join('')}</div>`:''}</button>
+ ${hint}<button class="spacer" data-pile="log" aria-label="Открыть журнал">${r.log.slice(ui.hint?0:1,ui.hint?2:3).map(l=>`<div>${esc(l)}</div>`).join('')}${r.log.length>1?'<div class="more">журнал ›</div>':''}</button>${zoom}
+ <div class="handzone${two?' two':''}"><div class="hand${two?' two':''}" id="hand"></div>
+ <div class="bottom"><button class="pile" data-pile="draw" title="Колода добора">🂠 ${r.draw.length}</button>
+ <button class="pile" data-pile="discard" title="Сброс">♻️ ${r.discard.length}</button>
+ <div class="night" title="Ночью враги бьют, невыполненные задания сгорают">🌙 ${hh(nightH())} · −${net}<span class="sub">через ${left()}</span></div>
+ <span class="pile" style="display:inline-flex;align-items:center" title="Сожжено карт: сегодня ${r.burnT}, за забег ${r.burned}">🪦 ${r.burnT}·${r.burned}</span></div></div>`;}
+
+function layoutHand(){const h=$('hand');if(!h)return;const r=S.run,n=r.hand.length,W=h.clientWidth||360;
+ h.innerHTML=n?r.hand.map((c,i)=>cardHTML(c,`data-i="${i}"`,i===ui.sel?' sel':'',1)).join('')
+  :`<p class="sub">${r.draw.length||r.discard.length?'Рука пуста. Выполняйте задания — награды приходят сразу в руку.':'Колода иссякла: все карты сгорели. Новые карты дают только задания.'}</p>`;
+ if(n>=TWO){/* два ряда без поворота: верхний ряд — первая половина, нижний перекрывает его снизу */
+  const top=Math.ceil(n/2),gap=innerHeight<=700?70:78;
+  [...h.children].forEach((el,i)=>{if(!el.classList.contains('card'))return;const row=i<top?0:1,j=row?i-top:i,k=row?n-top:top;
+   const step=k>1?Math.min(96,(W-98)/(k-1)):0,x=(j-(k-1)/2)*step;
+   el.style.transform=`translateX(${x}px) translateY(${(row?0:-gap)-(i===ui.sel?16:0)}px)`;el.style.zIndex=i===ui.sel?60:row*20+j+1;});
+  return;}
+ const step=n>1?Math.min(76,(W-150)/(n-1)):0,spread=Math.min(3,20/Math.max(1,n));
+ [...h.children].forEach((el,i)=>{if(!el.classList.contains('card'))return;const k=i-(n-1)/2;
+  el.style.transform=`translateX(${k*step}px) translateY(${k*k*1.4-(i===ui.sel?22:0)}px) rotate(${k*spread}deg)`;el.style.zIndex=i===ui.sel?50:i+1;});}
+
+const TL={c:'Тривиальные',u:'Лёгкие',r:'Сложные'};
+function badges(t){return (t.hab?'<span class="badge" title="Привычка: выпадает каждый день">🔁 привычка</span>':'')+(t.wd?'<span class="badge" title="Только по будням">💼 будни</span>':'');}
+function libHTML(){const q=(ui.tq||'').toLowerCase(),f=ui.tf||'all';
+ const groups=['c','u','r'].filter(k=>f==='all'||f===k).map(k=>{const list=S.tasks.filter(t=>t.r===k&&(!q||t.n.toLowerCase().includes(q)));
+  return `<section class="sec"><h2>${TL[k]} <span class="sub">${list.length}</span></h2><div class="tasks">${list.map(t=>`<button class="tli r-${t.r}" data-edit="${t.id}"><span class="nm">${esc(t.n)}</span>${badges(t)}</button>`).join('')||'<p class="sub">Нет заданий.</p>'}</div></section>`;}).join('');
+ const nh=S.tasks.filter(t=>t.hab).length,nw=S.tasks.filter(t=>t.wd).length;
+ return `<div class="row" style="margin:0 0 8px"><button class="btn pri" data-edit="new">＋ Новое задание</button></div>
+ <input type="search" id="tq" placeholder="Поиск по заданиям" value="${esc(ui.tq||'')}" aria-label="Поиск по заданиям">
+ <div class="seg" style="margin-top:8px">${[['all','Все'],['c','Трив.'],['u','Лёгк.'],['r','Сложн.']].map(([k,l])=>`<button class="${f===k?'on':''}" data-tf="${k}">${l}</button>`).join('')}</div>
+ <p class="note" style="margin-top:0">Всего ${S.tasks.length} · 🔁 привычек ${nh} · 💼 по будням ${nw}. Изменения действуют со следующего дня.</p>${groups}`;}
+function tasksHTML(){if(ui.tv==='lib')return `<div class="pad"><div class="seg"><button data-tv="today">Сегодня</button><button class="on" data-tv="lib">Все задания</button></div>${libHTML()}</div>`;
+ const r=S.run,nh=nightH(),done=r.tasks.filter(t=>t.done).length;
+ const toks=(r.ups?`<button class="btn pri" data-act="upg">⬆️ Улучшить карту · ${r.ups}</button>`:'')+(r.rms?`<button class="btn pri" data-act="rm">✂️ Удалить карту · ${r.rms}</button>`:'')+(r.chg.length?`<button class="btn pri" data-act="chg">🔋 Зарядить карту: +${r.chg[0]}${r.chg.length>1?' (ещё '+(r.chg.length-1)+')':''}</button>`:'');
+ const mods=[r.chal?(r.chal>1?'задание на уровень выше':'тривиальное как лёгкое'):'',r.rwUp?'редкость выше'+(r.rwUp>1?' ×'+r.rwUp:''):'',r.rwN?'выбор из '+r.rwN:''].filter(Boolean);
+ return `<div class="pad"><div class="seg"><button class="on" data-tv="today">Сегодня</button><button data-tv="lib">Все задания</button></div><h2>Задания на сегодня <span class="sub">выполнено ${done} из ${r.tasks.length} · сгорают в ${hh(nh)}, через ${left()}</span></h2>
+ ${toks?`<div class="row" style="margin:0 0 8px">${toks}</div>`:''}
+ ${mods.length?`<div class="powers" style="margin:0 0 8px"><b>Следующая награда:</b> ${mods.join(' · ')}</div>`:''}
+ <div class="tasks">${r.tasks.map((t,i)=>`<div class="task r-${t.r}${t.done?' done':''}"><span class="nm">${esc(t.n)}<br><span class="sub">${t.feat?'🏆 подвиг · выбор из редких':G.TASK_RW[t.r].l}</span> ${badges(t)}</span>${t.done?(G.canUndo(S,i)?`<button class="btn" data-undo="${i}" aria-label="Отменить">↩</button>`:'<span class="sub">✓</span>'):`<button class="btn pri" data-task="${i}">Готово</button>`}</div>`).join('')||'<p class="sub">Заданий на сегодня нет — добавьте их в «Все задания».</p>'}</div>
+ ${r.log.length?`<section class="sec"><h2>Журнал</h2><div class="log">${r.log.slice(0,10).map(l=>`<div>${esc(l)}</div>`).join('')}</div></section>`:''}</div>`;}
+
+function shopHTML(){return `<div class="pad"><h2>Лавка отдыха <span class="price">🪙 ${S.gold}</span></h2><div class="list">${S.shop.map((x,i)=>`<div class="li"><span class="nm">${esc(x.n)}</span><span class="price">${x.p}</span><button class="btn pri" data-buy="${i}" ${S.gold<x.p?'disabled':''}>Взять</button></div>`).join('')}</div>
+ <p class="note">Пример списка — правится в настройках.</p>
+ <section class="sec"><h2>История</h2><div class="log">${S.history.slice(0,20).map(h=>`<div>${esc(h.d)} — ${esc(h.n)} (−${h.p})</div>`).join('')||'<div>Пока ничего не куплено.</div>'}</div></section></div>`;}
+
+function cfgHTML(){const nh=nightH();
+ return `<div class="pad"><h2>Новый день</h2><label for="sh">Ночь наступает в</label>
+ <select id="sh">${[0,1,2,3,4,5,6,7,8].map(h=>`<option value="${h}"${h===nh?' selected':''}>${hh(h)}</option>`).join('')}</select>
+ <p class="note">В это время враги бьют, невыполненные задания сгорают и начинается новый день. До этого часа можно отмечать задания и играть карты.</p>
+ <section class="sec"><h2>Заданий в день</h2><p class="note">Сколько заданий каждого уровня выпадет на следующий день. Сначала занимают места 🔁 привычки, задания 💼 «по будням» в выходные не выпадают. Сами задания — на вкладке «Задания» → «Все задания».</p>
+ ${['c','u','r'].map(k=>{const [a,b]=G.QUOTA[k],q=G.clampQuota(S.quota);return `<div class="qrow"><label for="q_${k}">${TL[k]}</label><output id="o_${k}">${q[k]}</output><input type="range" id="q_${k}" min="${a}" max="${b}" step="1" value="${q[k]}"></div>`;}).join('')}
+ <label for="ps">Лавка отдыха: «название | цена»</label><textarea id="ps">${esc(S.shop.map(x=>x.n+' | '+x.p).join('\n'))}</textarea>
+ <div class="row"><button class="btn pri" data-act="savecfg">Сохранить</button></div><p class="note">Крутилки действуют со следующего дня; текущий забег не перезапускается.</p></section>
+ <section class="sec"><h2>Синхронизация</h2>${sy.tok?`<p class="note" id="foot"></p><div class="row"><button class="btn" data-act="gpull">↻ Обновить сейчас</button><button class="btn red" data-act="gunsync">Отключить</button></div>`
+  :`<p class="note">Чтобы игра была одна на телефоне и компьютере, сейв хранится в секретном Gist на GitHub. Нужен токен с доступом только к Gist: <a href="https://github.com/settings/tokens/new?scopes=gist&amp;description=Deckorum" target="_blank" rel="noopener">создать токен</a> (срок — «No expiration», галочка только <b>gist</b>), затем вставить его сюда. На каждом устройстве — один раз.</p>
+  <label for="gtok">Токен GitHub</label><input id="gtok" type="password" autocomplete="off" placeholder="ghp_…"><div class="row"><button class="btn pri" data-act="gsync">Подключить</button></div>
+  <p class="note">Если сейв уже есть в гисте, он заменит игру на этом устройстве.</p><p class="note" id="foot"></p>`}</section>
+ <section class="sec"><h2>Отладка прототипа</h2><div class="row"><button class="btn" data-act="night">⏭ Прожить ночь</button><button class="btn red" data-act="abandon">Сдаться</button><button class="btn red" data-act="wipe">Стереть всё</button></div>
+ <p class="note">«Прожить ночь» сдвигает внутренние часы на сутки вперёд. «Сдаться» — конец забега с наградой по пройденному. Смещение часов: ${S.offset} дн.</p></section></div>`;}
+
+function render(){const r=S.run,done=r.tasks.filter(t=>t.done).length;
+ const tok=(r.ups?`<button class="pill tok" data-act="upg" title="Улучшить карту">⬆️ ${r.ups}</button>`:'')+(r.rms?`<button class="pill tok" data-act="rm" title="Удалить карту">✂️ ${r.rms}</button>`:'')+(r.chg.length?`<button class="pill tok" data-act="chg" title="Зарядить карту">🔋 +${r.chg[0]}</button>`:'');
+ $('hud').innerHTML=`<span class="ttl" title="Забег ${r.n}, день ${r.day+1} из ${G.RUN_DAYS}">Акт ${Math.floor(r.day/7)+1} · день ${r.day%7+1}/7 <span class="sub">(${r.day+1}/${G.RUN_DAYS})</span></span>
+ <span class="pill" title="Разгон: выполнено заданий сегодня">⚡ ${G.mom(r)}</span><span class="pill" title="Серия: дней подряд с 5+ заданиями">🔥 ${r.streak||0}</span><span class="pill" title="Золото">🪙 ${S.gold}</span>${tok}`;
+ const m=$('main');m.className='main '+ui.tab;
+ m.innerHTML=ui.tab==='battle'?battleHTML():ui.tab==='tasks'?tasksHTML():ui.tab==='shop'?shopHTML():cfgHTML();
+ $('tabs').innerHTML=[['battle','⚔️ Бой'],['tasks',`📋 Задания ${done}/${r.tasks.length}`],['shop','🪙 Лавка'],['cfg','⚙️']].map(([k,l])=>`<button class="${ui.tab===k?'on':''}" data-tab="${k}"${k==='cfg'?' aria-label="Настройки"':''}>${l}</button>`).join('');
+ if(ui.tab==='battle')layoutHand();
+ renderFoot();renderModal();}
+function renderFoot(){const f=$('foot');if(f)f.textContent=cloud==='cloud'?'✓ Синхронизировано через GitHub.':cloud==='wait'?'Синхронизация…':cloud==='err'?(syErr||'GitHub недоступен')+' Пока сохраняется только на этом устройстве.':'Сохраняется только на этом устройстве.';}
+
+function heroHTML(){const r=S.run,mh=G.maxHp(S),f=G.fx(S),lock=G.bossFight(S),pw=G.pwText(r.pw);
+ return `<h3>⚔️ Латник <span class="sub">· забег ${r.n}</span></h3><p>❤️ ${r.hp}/${mh} · 🛡️ ${r.block}${r.str+f.str?` · 💪 ${r.str+f.str}`:''}${f.dex?` · 🤸 ${f.dex}`:''}</p>
+ ${pw.length?`<div class="powers"><b>Таланты до ночи:</b> ${pw.map(esc).join(' · ')}</div>`:''}
+ ${(r.habits||[]).length?`<div class="powers"><b>Уклады (пока жива 🔥):</b> ${r.habits.map(c=>esc(G.CARDS[c.id].n)+' — '+G.habitText(G.stats(c).habit).map(esc).join(', ')).join(' · ')}</div>`:''}
+ <section class="sec"><h2>Надето</h2><div class="list">${Object.entries(G.SLOTS).map(([k,l])=>{const g=S.chest.find(x=>x.u===S.equip[k]);const d=g&&G.GEAR[g.id];
+  return `<div class="slot"><span class="e">${d?d.e:'▫️'}</span><span class="nm"><b>${l}</b><br><span class="sub">${d?esc(d.n)+' — '+d.d:'пусто'}</span></span></div>`;}).join('')}</div></section>
+ <section class="sec"><h2>Рюкзак <span class="sub">остаётся между забегами; надетое в конце забега пропадает</span></h2>${lock?'<p class="hint now">Идёт бой с боссом — переодеться нельзя.</p>':''}<div class="list">${S.chest.filter(g=>G.GEAR[g.id]).map(g=>{const d=G.GEAR[g.id],on=S.equip[d.s]===g.u;
+  return `<div class="li"><span class="nm">${d.e} ${d.n} <span class="sub">· ${G.SLOTS[d.s]} · ${d.d}</span></span><button class="btn${on?' pri':''}" data-eq="${g.u}"${lock?' disabled':''}>${on?'Снять':'Надеть'}</button></div>`;}).join('')||'<p class="sub">Пусто. Экипировка падает с элиты (6-й день недели), иногда с сильных врагов и с босса.</p>'}</div></section>
+ <section class="sec"><h2>Колода забега <span class="sub">${G.allCards(S).length} карт</span></h2><div class="row"><button class="btn" data-pile="all">Вся колода</button><button class="btn" data-pile="lib">Все карты латника</button></div></section>
+ <section class="sec"><h2>Прошлые забеги</h2><div class="log">${S.runs.slice().reverse().map(x=>`<div>№${x.n}: ${x.why==='death'?'пал':x.why==='abandon'?'сдался':'дошёл до конца'} на дне ${x.days}, убито ${x.kills}, золото ${x.gold}${x.bossDmg?`, урон боссу ${x.bossDmg}`:''}</div>`).join('')||'<div>Это первый забег.</div>'}</div></section>
+ <div class="choices"><button class="btn pri" data-act="closehero">Закрыть</button></div>`;}
+
+function renderModal(){
+ const r=S.run;let h='';
+ if(S.summary){const x=S.summary;h=`<h3>${x.why==='death'?'Герой пал':x.why==='abandon'?'Забег оставлен':'Забег завершён'}</h3>
+  <p>Забег №${x.n}: ${x.days} дн., врагов убито ${x.kills}, золото за забег ${x.gold} (награда по пройденному ${x.bonus}).${x.bossDmg?` Урон боссу: ${x.bossDmg}${x.bossKilled?', босс повержен!':''}.`:''}</p>
+  ${x.lost&&x.lost.length?`<p>Пропало надетое: ${x.lost.map(esc).join(', ')}.</p>`:''}${x.gear.length?`<p>Найдено снаряжения: ${x.gear.map(esc).join(', ')}.</p>`:''}<p>Золото остаётся: 🪙 ${S.gold}. Рюкзак остаётся.</p><p class="sub">Начинается новый забег. Нажмите на героя на экране боя, чтобы надеть что-то из рюкзака.</p>
+  <div class="choices"><button class="btn pri" data-act="closesum">В бой</button></div>`;}
+ else if(S.report){h=`<h3>Пока вас не было</h3><div class="log" style="color:var(--ink)">${S.report.map(l=>`<div>${esc(l)}</div>`).join('')}</div><div class="choices"><button class="btn pri" data-act="closerep">Ясно</button></div>`;}
+ else if(r.event&&G.EVENTS[r.event]){const ev=G.EVENTS[r.event];
+  h=`<p class="sub">Событие дня</p><h3>${ev.e} ${esc(ev.n)}</h3><p>${esc(ev.t)}</p><div class="choices">${ev.opts.map((o,i)=>`<button class="btn${i===0?' pri':''}" data-ev="${i}"${o.can&&!o.can(S)?' disabled':''}>${esc(o.l)}</button>`).join('')}</div>`;}
+ else if(r.pending){const p=r.pending;
+  h=`<h3>Награда</h3><p class="sub">${esc(p.task)} · ${G.TASK_RW[p.r].l}. Выберите одну карту — она сразу ляжет в руку.</p><div class="cardrow">${p.cards.map(id=>cardHTML({id,up:0},`data-take="${id}"`,'')).join('')}</div>
+  ${G.canUndo(S,p.ti)?`<div class="choices"><button class="btn" data-undo="${p.ti}">↩ Нажал по ошибке — отменить</button></div>`:''}`;}
+ else if(ui.edit){const t=ui.edit==='new'?{n:'',r:'c',wd:0,hab:0}:S.tasks.find(x=>x.id===ui.edit);
+  if(!t){ui.edit=null;}else h=`<h3>${ui.edit==='new'?'Новое задание':'Задание'}</h3>
+  <label for="en">Что сделать</label><textarea id="en" style="min-height:80px">${esc(t.n)}</textarea>
+  <label>Сложность</label><div class="seg">${['c','u','r'].map(k=>`<label><input type="radio" name="er" value="${k}"${t.r===k?' checked':''}><span>${{c:'Тривиальная',u:'Лёгкая',r:'Сложная'}[k]}</span></label>`).join('')}</div>
+  <label class="tgl"><input type="checkbox" id="ewd"${t.wd?' checked':''}><span><b>💼 Только по будням</b><span class="sub">В субботу и воскресенье не выпадает — для рабочих дел.</span></span></label>
+  <label class="tgl"><input type="checkbox" id="ehb"${t.hab?' checked':''}><span><b>🔁 Привычка</b><span class="sub">Выпадает каждый день, когда можно: занимает место в квоте первой.</span></span></label>
+  <p class="sub" id="emsg"></p>
+  <div class="choices"><button class="btn pri" data-act="tsave">Сохранить</button>${ui.edit!=='new'?'<button class="btn red" data-act="tdel">Удалить</button>':''}<button class="btn" data-act="tcancel">Отмена</button></div>`;}
+ if(h);
+ else if(ui.modal==='log'){h=`<h3>Журнал</h3><div class="log" style="color:var(--ink)">${r.log.map(l=>`<div>${esc(l)}</div>`).join('')||'<div>Пока пусто.</div>'}</div><div class="choices"><button class="btn pri" data-act="close">Закрыть</button></div>`;}
+ else if(r.pick||ui.modal){
+  const mode=r.pick||ui.modal;let list;
+  if(mode==='lib'){const ord={s:0,c:1,u:2,r:3,x:4};list=Object.keys(G.CARDS).filter(id=>(G.REWARD_IDS.includes(id)||G.CARDS[id].r==='s'||G.CURSES.includes(id))).sort((a,b)=>ord[G.CARDS[a].r]-ord[G.CARDS[b].r]).map(id=>({id,up:0}));}
+  else list=mode==='draw'?r.draw.slice().sort((a,b)=>G.CARDS[a.id].n.localeCompare(G.CARDS[b.id].n)):mode==='discard'?r.discard:G.allCards(S);
+  if(mode==='upgrade')list=list.filter(G.canUp);
+  const t={upgrade:`Улучшить карту (осталось ${r.ups}) — эффект сильнее и +1 использование`,remove:`Удалить карту из колоды (осталось ${r.rms})`,charge:`Добавить карте ${r.chg[0]||0} использования`,all:'Вся колода',draw:'Колода (порядок скрыт)',discard:'Сброс',lib:'Все карты латника'}[mode];
+  const note=mode==='lib'?'<p class="sub">Серая рамка — обычные, бирюзовая — необычные, золотая — редкие. Простые задания дают обычные карты, лёгкие — обычные и необычные, сложные — необычные и редкие. Число в кружке — запас использований: стартовые 3, награды 2, одноразовые 1; кончился запас — карта сгорает навсегда.</p>':r.pick?'<p class="sub">Можно отложить: жетон останется наверху экрана.</p>':'';
+  h=`<h3>${t}</h3>${note}<div class="cardrow">${list.map(c=>cardHTML(c,r.pick?`data-pick="${c.u}"`:'','')).join('')||'<p class="sub">Пусто.</p>'}</div><div class="choices"><button class="btn" data-act="${r.pick?'cancelpick':'close'}">${r.pick?'Позже':'Закрыть'}</button></div>`;}
+ else if(ui.hero)h=heroHTML();
+ $('modal').innerHTML=h?`<div class="modal"><div class="sheet" role="dialog" aria-modal="true">${h}</div></div>`:'';
+}
+
+function playSel(ti){const r=S.run,i=ui.sel,c=r.hand[i];if(!c)return;const why=G.canPlay(S,c);if(why){ui.hint=why;render();return;}
+ const res=G.play(S,i,ti);ui.sel=-1;ui.hint=Array.isArray(res)?res.join(' · '):res;save();render();}
+
+document.addEventListener('click',ev=>{
+ const b=ev.target.closest('[data-edit],[data-tv],[data-tf],[data-tab],[data-i],[data-f],[data-task],[data-take],[data-undo],[data-pick],[data-pile],[data-buy],[data-eq],[data-act],[data-ev]');if(!b||!S)return;
+ const d=b.dataset,r=S.run;
+ if(d.tab){ui.tab=d.tab;ui.sel=-1;ui.hint='';render();return;}
+ if(d.tv){ui.tv=d.tv;render();return;}
+ if(d.tf){ui.tf=d.tf;render();return;}
+ if(d.edit){ui.edit=d.edit;renderModal();const e=$('en');if(e&&d.edit==='new')e.focus();return;}
+ if(d.ev!==undefined){ui.hint=G.resolveEvent(S,+d.ev);save();render();return;}
+ if(d.take){G.take(S,d.take);save();render();return;}
+ if(d.undo!==undefined){ui.hint=G.undo(S,+d.undo);ui.sel=-1;save();render();return;}
+ if(d.pick){G.deckPick(S,d.pick);save();render();return;}
+ if(d.pile){ui.modal=d.pile;render();return;}
+ if(d.task!==undefined){const res=G.completeTask(S,+d.task);if(res&&res.length)ui.hint=res.join(' · ');ui.sel=-1;save();render();return;}
+ if(d.buy!==undefined){if(G.buy(S,+d.buy)){save();render();}return;}
+ if(d.eq){G.equip(S,d.eq);save();render();return;}
+ if(d.f!==undefined){const c=r.hand[ui.sel];if(c&&G.CARDS[c.id].tg)playSel(+d.f);return;}
+ if(d.i!==undefined&&b.closest('#hand')){const i=+d.i,cd=G.CARDS[r.hand[i].id];
+  if(ui.sel===i&&!cd.tg&&!G.canPlay(S,r.hand[i])){playSel(-1);return;}
+  ui.sel=ui.sel===i?-1:i;ui.hint='';render();return;}
+ const a=d.act;
+ if(a==='play')playSel(-1);
+ else if(a==='hero'){ui.hero=true;ui.sel=-1;renderModal();}
+ else if(a==='closehero'){ui.hero=false;render();}
+ else if(a==='close'){ui.modal=null;render();}
+ else if(a==='upg'){G.openPick(S,'upgrade');render();}
+ else if(a==='rm'){G.openPick(S,'remove');render();}
+ else if(a==='chg'){G.openPick(S,'charge');render();}
+ else if(a==='cancelpick'){r.pick=null;save();render();}
+ else if(a==='closesum'){S.summary=null;S.report=null;save();render();}
+ else if(a==='tcancel'){ui.edit=null;render();}
+ else if(a==='tsave'){const n=$('en').value.replace(/\s+/g,' ').trim(),rr=(document.querySelector('input[name="er"]:checked')||{}).value||'c';
+  if(!n){$('emsg').textContent='Напишите, что сделать.';return;}
+  const o={n,r:rr,wd:$('ewd').checked?1:0,hab:$('ehb').checked?1:0};
+  if(ui.edit==='new')S.tasks.unshift(Object.assign({id:G.tid(S)},o));else Object.assign(S.tasks.find(x=>x.id===ui.edit),o);
+  ui.edit=null;save();render();}
+ else if(a==='tdel'){if(b.dataset.sure){S.tasks=S.tasks.filter(x=>x.id!==ui.edit);ui.edit=null;save();render();}else{b.dataset.sure=1;b.textContent='Точно удалить?';}}
+ else if(a==='closerep'){S.report=null;save();render();}
+ else if(a==='night'){S.offset++;ui.sel=-1;ui.hint='';tick();}
+ else if(a==='abandon'){if(b.dataset.sure){G.abandon(S);save();render();}else{b.dataset.sure=1;b.textContent='Точно сдаться?';}}
+ else if(a==='wipe'){if(b.dataset.sure){S=G.newState();S.lastDate=G.today(S);save();render();}else{b.dataset.sure=1;b.textContent='Стереть безвозвратно?';}}
+ else if(a==='gsync'){const t=$('gtok').value.trim();if(!t)return;sy={tok:t};sySave();cloud='wait';render();
+  pull().then(()=>{if(cloud==='err'&&syErr.startsWith('Токен')){sy={};sySave();}ui.sel=-1;tick();});}
+ else if(a==='gpull'){cloud='wait';renderFoot();refresh();}
+ else if(a==='gunsync'){if(b.dataset.sure){sy={};sySave();cloud='local';render();}else{b.dataset.sure=1;b.textContent='Точно отключить?';}}
+ else if(a==='savecfg'){const lines=id=>$(id).value.split('\n').map(x=>x.trim()).filter(Boolean);
+  S.quota=G.clampQuota({c:$('q_c').value,u:$('q_u').value,r:$('q_r').value});
+  S.shop=lines('ps').map(l=>{const m=l.split('|');return {n:m[0].trim(),p:Math.max(1,parseInt(m[1])||10)};});
+  save();b.textContent='Сохранено ✓';}
+});
+document.addEventListener('input',ev=>{const t=ev.target;if(!S)return;
+ if(t.id==='tq'){ui.tq=t.value;const pos=t.selectionStart;render();const n=$('tq');if(n){n.focus();n.setSelectionRange(pos,pos);}}
+ else if(/^q_[cur]$/.test(t.id)){const o=$('o_'+t.id[2]);if(o)o.textContent=t.value;}});
+document.addEventListener('change',ev=>{if(ev.target.id==='sh'&&S){S.sleepH=+ev.target.value;tick();save();}});
+document.addEventListener('keydown',ev=>{if(ev.key==='Enter'){const f=ev.target.closest&&ev.target.closest('[data-f]');if(f)f.click();}
+ if(ev.key==='Escape'&&S&&ui.edit){ui.edit=null;render();return;}
+ if(ev.key==='Escape'&&S){if(ui.hero&&!$('modal').querySelector('[data-act="close"],[data-act="cancelpick"]')){ui.hero=false;renderModal();}else if(ui.sel>=0){ui.sel=-1;render();}}});
+document.addEventListener('visibilitychange',async()=>{if(document.visibilityState==='visible'&&S){await pull();tick();}});
+addEventListener('resize',()=>{if(S&&ui.tab==='battle')layoutHand();});
+setInterval(()=>{if(S&&document.visibilityState==='visible'&&sy.tok&&!ui.edit&&!ui.modal)refresh();},90000);
+setInterval(()=>{if(S&&document.visibilityState==='visible'){const n=G.sync(S);if(n.length)save();
+ if(n.length||ui.tab==='battle'&&!ui.edit&&!document.activeElement.matches('textarea,select,input'))render();}},60000);
+
+adopt(loadLocal());if(!S.lastDate)S.lastDate=G.today(S);
+(async()=>{
+ /* сначала гист, потом ночные расчёты: иначе устаревшее устройство прожило бы ночь на старом сейве */
+ if(sy.tok)await Promise.race([pull(),new Promise(r=>setTimeout(r,8000))]);
+ ready=true;tick();
+})();
+async function refresh(){if(!S||!sy.tok||writing)return;if(await pull()){ui.sel=-1;tick();}else renderFoot();}
+addEventListener('focus',refresh);
+if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('./sw.js').catch(()=>{});
+}
+</script>
+</body>
+</html>
