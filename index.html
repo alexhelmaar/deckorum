@@ -47,6 +47,7 @@ button.pill{min-height:32px}
 .foe.tgt:hover{transform:translateY(-2px)}
 .foe.elite{border-color:#8a5cb8}.foe.boss{border-color:var(--hp)}
 .foe .em{font-size:32px;line-height:1.1;filter:drop-shadow(0 3px 3px #0008)}
+.px{image-rendering:pixelated;display:block}.foe .em img{width:64px;height:64px;margin:0 auto}
 .foe .nm{font-family:Philosopher,serif;font-weight:700;font-size:13px;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .intent{font-size:12.5px;font-weight:700;background:#0006;border-radius:7px;padding:3px 4px;margin-bottom:4px;line-height:1.2}
 .hpb{position:relative;height:16px;border-radius:8px;background:#0007;overflow:hidden;margin-top:4px}
@@ -75,7 +76,7 @@ button.pill{min-height:32px}
 .card .frame{position:absolute;inset:3px;border-radius:6px;border:2px solid #6a6475;pointer-events:none}
 .r-u .frame{border-color:#3fb5ad}.r-r .frame{border-color:var(--gold)}.r-x .frame{border-color:#8a5cb8}
 .card .cn{font:700 11px/1.1 Philosopher,serif;padding:6px 5px 2px 18px;min-height:26px;display:flex;align-items:center;justify-content:center}
-.card .art{height:30px;margin:0 8px;border-radius:5px;display:grid;place-items:center;font-size:21px;background:radial-gradient(#ffffff22,#0004)}
+.card .art{height:40px;margin:0 6px;border-radius:5px;display:grid;place-items:center;font-size:21px;background:radial-gradient(#ffffff22,#0004)}.card .art{overflow:hidden}.card .art img{height:40px;width:40px;filter:drop-shadow(0 2px 2px #0009)}.zoom .card .art img{height:80px;width:80px}.cardrow .card .art img{height:48px;width:48px}
 .card .ty{font-size:9.5px;color:#ddd;opacity:.8;margin-top:2px}
 .card .tx{font-size:10.5px;line-height:1.15;padding:2px 5px 6px;flex:1;display:flex;align-items:center;justify-content:center;overflow:hidden}
 .card .uses{position:absolute;left:-3px;top:-3px;width:24px;height:24px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#ffe9a0,#c98a1a);color:#2a1a02;font:700 12px/22px Philosopher,serif;border:2px solid #000;z-index:1}
@@ -86,7 +87,7 @@ button.pill{min-height:32px}
 .card.sel{box-shadow:0 0 0 3px var(--gold),0 10px 24px #000}
 .zoom.two{bottom:292px}.zoom{position:absolute;left:8px;bottom:214px;z-index:8;display:flex;gap:8px;align-items:flex-end;pointer-events:none}
 .zoom .card{position:relative;left:auto;bottom:auto;margin:0;width:140px;height:200px;transform:none;pointer-events:auto}
-.zoom .card .cn{font-size:14px;min-height:36px;padding-left:24px}.zoom .card .art{height:48px;font-size:34px}.zoom .card .ty{font-size:12px}.zoom .card .tx{font-size:13.5px;line-height:1.22;padding:4px 8px 8px}
+.zoom .card .cn{font-size:14px;min-height:36px;padding-left:24px}.zoom .card .art{height:80px;font-size:34px}.zoom .card .ty{font-size:12px}.zoom .card .tx{font-size:13.5px;line-height:1.22;padding:4px 8px 8px}
 .zoom .card .uses{width:34px;height:34px;font-size:17px;line-height:30px}
 .zoom .msg{pointer-events:auto;max-width:190px;background:#0c0a12ee;border:1px solid #ffffff2a;border-radius:10px;padding:8px 10px;font-size:14px}
 .zoom .msg .btn{margin-top:6px;width:100%}
@@ -131,9 +132,9 @@ select{font:16px "PT Sans",sans-serif;min-height:44px;background:var(--panel2);c
 .sheet p{margin:6px 0}
 .cardrow{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin:10px 0}
 .cardrow .card{position:relative;left:auto;bottom:auto;margin:0;width:112px;height:160px}
-.cardrow .card .cn{font-size:12.5px;min-height:32px}.cardrow .card .art{height:36px;font-size:26px}.cardrow .card .tx{font-size:12px}
+.cardrow .card .cn{font-size:12.5px;min-height:32px}.cardrow .card .art{height:48px;font-size:26px}.cardrow .card .tx{font-size:12px}
 .choices{display:flex;flex-direction:column;gap:8px;margin-top:10px}
-@media (max-height:700px){.foe .em{font-size:26px}.handzone{height:196px}.zoom{bottom:204px}.handzone.two{height:266px}.zoom.two{bottom:274px}}
+@media (max-height:700px){.foe .em{font-size:26px}.foe .em img{width:52px;height:52px}.handzone{height:196px}.zoom{bottom:204px}.handzone.two{height:266px}.zoom.two{bottom:274px}}
 .seg{display:flex;gap:4px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:3px;margin:0 0 10px}
 .seg button,.seg label{flex:1;text-align:center;border-radius:9px;font-weight:700;color:var(--dim);min-height:38px;display:flex;align-items:center;justify-content:center;cursor:pointer;margin:0;font-size:14px}
 .seg .on,.seg input:checked+span{color:#241a05}.seg .on{background:var(--gold)}
@@ -292,11 +293,21 @@ const CARDS = {
  distraction:{n:'Distraction',e:'📱',t:'curse',r:'x',unpl:1,curse:'Нельзя разыграть. Следующее выполненное задание не даёт карту — после этого проклятие уходит.'},
  procrast:{n:'Procrastination',e:'🛋️',t:'curse',r:'x',unpl:1,curse:'Нельзя разыграть. Если к ночи в руке — каждый удар врага +3. Уходит, когда выполнено сложное задание.'},
  fatigue:{n:'Fatigue',e:'🥱',t:'curse',r:'x',unpl:1,curse:'Нельзя разыграть, занимает место в руке. Уходит, когда за день выполнено 3+ заданий.'},
- doubt:{n:'Сомнение',e:'🌀',t:'curse',r:'x',unpl:1}
+ doubt:{n:'Сомнение',e:'🌀',t:'curse',r:'x',unpl:1},
+ /* v0.11: проклятия за неподтверждённую клятву — уходят в сброс, работают 2 ночи в руке. */
+ ocDecay:{n:'Гниль',e:'🦠',t:'curse',r:'x',unpl:1,oc:1,curse:'Нельзя разыграть. Если к ночи в руке — 3 урона вам (блок поглощает). Тратит 🔋 каждую ночь, когда в руке; кончился запас — исчезает.'},
+ ocRegret:{n:'Сожаление',e:'😞',t:'curse',r:'x',unpl:1,oc:1,curse:'Нельзя разыграть. Если к ночи в руке — по 1 урону за каждую карту в руке (блок поглощает). Тратит 🔋 каждую ночь, когда в руке; кончился запас — исчезает.'},
+ ocDebt:{n:'Долг',e:'🧾',t:'curse',r:'x',unpl:1,oc:1,curse:'Нельзя разыграть. Если к ночи в руке — −10 золота. Тратит 🔋 каждую ночь, когда в руке; кончился запас — исчезает.'},
+ ocPain:{n:'Боль',e:'🩸',t:'curse',r:'x',unpl:1,oc:1,curse:'Нельзя разыграть. Пока в руке — каждая разыгранная карта отнимает 1 HP (не убивает). Тратит 🔋 каждую ночь, когда в руке; кончился запас — исчезает.'},
+ ocFrail:{n:'Хрупкость',e:'🦴',t:'curse',r:'x',unpl:1,oc:1,curse:'Нельзя разыграть. Пока в руке — блок с карт на 25% меньше. Тратит 🔋 каждую ночь, когда в руке; кончился запас — исчезает.'},
+ ocWeak:{n:'Малодушие',e:'🌫️',t:'curse',r:'x',unpl:1,oc:1,curse:'Нельзя разыграть. Пока в руке — ваши атаки на 25% слабее. Тратит 🔋 каждую ночь, когда в руке; кончился запас — исчезает.'},
+ ocClumsy:{n:'Неуклюжесть',e:'🫨',t:'curse',r:'x',unpl:1,oc:1,curse:'Нельзя разыграть. Каждое утро приходит в руку первой и занимает место карты. Тратит 🔋 каждую ночь, когда в руке; кончился запас — исчезает.'}
 };
 /* Карты латника, убранные в v0.6 из наград: определения остаются для старых сохранений. */
 const LEGACY = new Set(['bloodwall','breakthrough','cinder','havoc','perfected','ashen','bloodletting','drum','evileye','expect','fightme','ritual','howl','infernal','inferno','juggling','rupture','secondwind','spite','stampede','stomp','aggression','brand','cascade','conflagration','mantle','embrace','hellraiser','midnight','notyet','onetwo','pactsend','pyre','stoke','tear','thrash','unmovable']);
 const CURSES = ['distraction','procrast','fatigue'];
+const OATH_CURSES = ['ocDecay','ocRegret','ocDebt','ocPain','ocFrail','ocWeak','ocClumsy'];
+const OC_USES = 2;
 const STREAK_MIN = 5, HABITS_MAX = 3;
 const STARTER = ['strike','strike','strike','strike','strike','defend','defend','defend','defend','bash'];
 const GEAR = {
@@ -323,15 +334,19 @@ const SLOTS = {weapon:'Оружие',helm:'Шлем',armor:'Доспех',boots:
    shell (каждое утро блок; уязвимость его снимает), lazy (если сегодня ⚡ < 3 — бьёт вдвое), swarm (серия из 3 ударов),
    guard (каждое утро даёт другим врагам блок). Новый враг приходит «новичком»: в первую ночь бьёт вполсилы, остальное работает. */
 const ENEMIES = {
- weak:[{n:'Крыса',e:'🐀',p:'AAM'},{n:'Нетопырь',e:'🦇',p:'MA',tr:'grow'},{n:'Гадюка',e:'🐍',p:'AC'},{n:'Ёж',e:'🦔',p:'AD',tr:'thorns'},{n:'Ленивец',e:'🦥',p:'AH',tr:'lazy'}],
- mid:[{n:'Волк',e:'🐺',p:'AM',tr:'grow'},{n:'Гоблин-шаман',e:'👺',p:'BAC',tr:'guard'},{n:'Скорпион',e:'🦂',p:'ADA',tr:'thorns'},{n:'Бешеный гоблин',e:'😡',p:'AAH',tr:'enrage'},{n:'Черепаха',e:'🐢',p:'DA',tr:'shell'}],
- strong:[{n:'Вепрь',e:'🐗',p:'AAH',tr:'enrage'},{n:'Огр',e:'👹',p:'ABH',tr:'grow'},{n:'Голем',e:'🗿',p:'DAH',tr:'shell'},{n:'Осиный рой',e:'🐝',p:'MMA',tr:'swarm'},{n:'Болотная ведьма',e:'🧙',p:'CAB',tr:'lazy'}],
- elite:[{n:'Рыцарь-скелет',e:'💀',p:'AMH',tr:'shell'},{n:'Дракончик',e:'🐉',p:'ACBH',tr:'grow'},{n:'Главарь разбойников',e:'🗡️',p:'AHM',tr:'enrage'}],
- boss:[{n:'Король-лич',e:'☠️',p:'ACMBH',tr:'guard'}]
+ weak:[{n:'Кобольд',e:'🦎',ic:'kobold',p:'AAM'},{n:'Блуждающий огонёк',e:'✨',ic:'wisp',p:'MA',tr:'grow'},{n:'Слизень',e:'🫧',ic:'slime',p:'AC'},{n:'Колючий грибник',e:'🍄',ic:'mycon',p:'AD',tr:'thorns'},{n:'Зомби',e:'🧟',ic:'zombie',p:'AH',tr:'lazy'}],
+ mid:[{n:'Лютоволк',e:'🐺',ic:'direwolf',p:'AM',tr:'grow'},{n:'Гоблин-шаман',e:'👺',ic:'shaman',p:'BAC',tr:'guard'},{n:'Огненный бес',e:'😈',ic:'imp',p:'ADA',tr:'thorns'},{n:'Орк-берсерк',e:'🪓',ic:'berserk',p:'AAH',tr:'enrage'},{n:'Скелет со щитом',e:'💀',ic:'skelshield',p:'DA',tr:'shell'}],
+ strong:[{n:'Минотавр',e:'🐂',ic:'minotaur',p:'AAH',tr:'enrage'},{n:'Тролль',e:'🧌',ic:'troll',p:'ABH',tr:'grow'},{n:'Мимик',e:'📦',ic:'mimic',p:'DAH',tr:'shell'},{n:'Стая гарпий',e:'🦅',ic:'harpy',p:'MMA',tr:'swarm'},{n:'Огр-обжора',e:'👹',ic:'ogre',p:'CAB',tr:'lazy'}],
+ elite:[{n:'Рыцарь смерти',e:'⚔️',ic:'deathknight',p:'AMH',tr:'shell'},{n:'Виверна',e:'🐉',ic:'wyvern',p:'ACBH',tr:'grow'},{n:'Вождь орков',e:'🪖',ic:'orcchief',p:'AHM',tr:'enrage'}],
+ boss:[{n:'Король-лич',e:'☠️',ic:'lich',p:'ACMBH',tr:'guard'}]
 };
+/* v0.11: старые имена врагов → новые (для врагов, уже стоящих на поле). */
+const ENEMY_RENAME = {'Крыса':'Кобольд','Нетопырь':'Блуждающий огонёк','Гадюка':'Слизень','Ёж':'Колючий грибник','Ленивец':'Зомби','Волк':'Лютоволк',
+ 'Скорпион':'Огненный бес','Бешеный гоблин':'Орк-берсерк','Черепаха':'Скелет со щитом','Вепрь':'Минотавр','Огр':'Тролль','Голем':'Мимик','Осиный рой':'Стая гарпий',
+ 'Болотная ведьма':'Огр-обжора','Рыцарь-скелет':'Рыцарь смерти','Дракончик':'Виверна','Главарь разбойников':'Вождь орков'};
 const TRAITS = {enrage:{l:'😤 ярость',d:'Каждый ваш приём — +1 к его атаке навсегда'},grow:{l:'📈 рост',d:'Каждую ночь, пока жив, +1 к атаке'},
- thorns:{l:'🌵 шипы',d:'Каждая ваша атака по нему — 3 урона вам (блок поглощает)'},shell:{l:'🐚 панцирь',d:'Каждое утро получает блок; уязвимость снимает его'},
- lazy:{l:'🦥 лень',d:'Если сегодня выполнено меньше 3 заданий — ночью бьёт вдвое'},swarm:{l:'🐝 стая',d:'Серия — 3 удара вместо 2'},
+ thorns:{l:'🌵 шипы',d:'Каждая ваша атака по нему — 3 урона вам (блок поглощает)'},shell:{l:'🛡️ латы',d:'Каждое утро получает блок; уязвимость снимает его'},
+ lazy:{l:'💤 сонливость',d:'Если сегодня выполнено меньше 3 заданий — ночью бьёт вдвое'},swarm:{l:'⚔️ свора',d:'Серия — 3 удара вместо 2'},
  guard:{l:'🛡️ страж',d:'Каждое утро даёт другим врагам блок'}};
 const SICK = 0.5;
 const TIER = {weak:{hp:31,atk:3,g:8,l:'слабый'},mid:{hp:49,atk:5,g:14,l:'средний'},strong:{hp:71,atk:7,g:22,l:'сильный'},elite:{hp:114,atk:9,g:45,l:'элита'},boss:{hp:374,atk:13,g:0,l:'босс'}};
@@ -352,8 +367,18 @@ const WD_TASKS = new Set(["Inbox: разобрать входящие до ну�
  "3 часа глубокой работы над главным проектом.","Сделай 7 картинок/рендеров по проекту.","Выпусти ньюслеттер."]);
 const HAB_TASKS = new Set(["Принять витамины.","Выпить стакан воды сразу после пробуждения.","погулять с собакой.","итоги дня — отметить сделанное, записать недостающее."]);
 const QUOTA = {c:[3,12],u:[2,8],r:[1,5]}, QUOTA_DEF = {c:10,u:6,r:3};
+/* v0.11: клятвы (oath) — своя квота; утренние (am) видны с ночи до 12:00. Клятву подтверждают «Сдержал» с OATH_H до ночи. */
+const OQUOTA = {c:[0,3],u:[0,3],r:[0,2]}, OQUOTA_DEF = {c:1,u:1,r:0}, OATH_H = 21;
+const DEFAULT_OATHS = {
+ c:['Без газировки.','Без снеков и чипсов.','Без выпечки и бутербродов.','Без добавки — одна порция.','Без кофе после 14:00.','Без мемов и шортсов.','Без стримов.','Без новостей и Reddit.','Без YouTube фоном во время работы.'],
+ u:['Без сладкого.','Без пива и алкоголя.','Без доставки и фастфуда.','Без еды после 21:00.','Без перекусов между едой.','Без соцсетей до обеда.','Без игр до 20:00.','Без телефона в кровати.','Без импульсных покупок онлайн.'],
+ r:['Весь день без сахара: ни сладкого, ни газировки, ни выпечки.','Весь день без экранов для развлечения: ни YouTube, ни соцсетей, ни игр.']
+};
+const AM_TASKS = new Set(['Выпить стакан воды сразу после пробуждения.']);
+function clampOQ(q){const o={};for(const k in OQUOTA){const v=parseInt(q&&q[k]);o[k]=Math.max(OQUOTA[k][0],Math.min(OQUOTA[k][1],isNaN(v)?OQUOTA_DEF[k]:v));}return o;}
+function oathsToTasks(s){const out=[];for(const r of ['c','u','r'])for(const n of DEFAULT_OATHS[r])out.push({id:tid(s),n,r,wd:0,hab:0,oath:1});return out;}
 function tid(s){s.tid=(s.tid||0)+1;return 't'+s.tid;}
-function poolsToTasks(s,p){const out=[];for(const r of ['c','u','r'])for(const n of (p[r]||[]))out.push({id:tid(s),n,r,wd:WD_TASKS.has(n)?1:0,hab:HAB_TASKS.has(n)?1:0});return out;}
+function poolsToTasks(s,p){const out=[];for(const r of ['c','u','r'])for(const n of (p[r]||[]))out.push({id:tid(s),n,r,wd:WD_TASKS.has(n)?1:0,hab:HAB_TASKS.has(n)?1:0,am:AM_TASKS.has(n)?1:0});return out;}
 function clampQuota(q){const o={};for(const k in QUOTA){const v=parseInt(q&&q[k]);o[k]=Math.max(QUOTA[k][0],Math.min(QUOTA[k][1],isNaN(v)?QUOTA_DEF[k]:v));}return o;}
 function addDays(d,k){const p=d.split('-').map(Number);const t=new Date(Date.UTC(p[0],p[1]-1,p[2]+k));return t.getUTCFullYear()+'-'+String(t.getUTCMonth()+1).padStart(2,'0')+'-'+String(t.getUTCDate()).padStart(2,'0');}
 function isWeekend(d){const p=d.split('-').map(Number);const w=new Date(Date.UTC(p[0],p[1]-1,p[2])).getUTCDay();return w===0||w===6;}
@@ -370,21 +395,23 @@ function times(n){const m=n%10,h=n%100;return n+' '+(m>=2&&m<=4&&(h<12||h>14)?'�
 /* Слабость: все заряды тратятся на ближайшую атаку врага. 1 → −33%, 2 → −50%, 3 → −66%, 4 → −75%, дальше 1 − 1/n. */
 function weakMul(n){return n<=0?1:n===1?2/3:1/n;}
 function isStrike(id){return /Strike/.test(CARDS[id].n);}
-function baseUses(id){const d=CARDS[id];return d.unpl?0:d.x?1:d.r==='s'?3:2;}
+function baseUses(id){const d=CARDS[id];return d.unpl?(d.oc?OC_USES:0):d.x?1:d.r==='s'?3:2;}
 const REWARD_IDS = Object.keys(CARDS).filter(id=>'cur'.includes(CARDS[id].r)&&!LEGACY.has(id));
 /* ⚡ разгон — выполнено сегодня; tierDone — выполнено заданий уровня; 🌅 — от часа ночи до 12:00 (s._hour — для симуляции). */
 function mom(r){return r.tasks.filter(t=>t.done).length;}
 function tierDone(r,k){return r.tasks.filter(t=>t.done&&t.r===k).length;}
+function inHand(r,id){return r.hand.filter(c=>c.id===id).length;}
 function hourNow(s){return s._hour!=null?s._hour:new Date().getHours();}
+function oathOpen(s){const h=hourNow(s);return h>=OATH_H||h<(s.sleepH==null?4:s.sleepH);}
 function isMorning(s){const h=hourNow(s),n=s.sleepH==null?4:s.sleepH;return h>=n&&h<((s.run&&s.run.mornEnd)||12);}
 function habitSum(r,k){let v=0;for(const c of r.habits||[]){const h=stats(c).habit;if(h&&h[k])v+=h[k];}return v;}
 function streakBonus(r){let v=0;for(const c of r.habits||[]){const h=stats(c).habit;if(h&&h.streakDmg)v+=Math.min(10,Math.floor((r.streak||0)/h.streakDmg));}return v;}
 
 function newState(){
- const s={v:9,poolsV:2,sleepH:4,gold:0,chest:[],equip:{weapon:null,helm:null,armor:null,boots:null},
+ const s={v:10,poolsV:2,sleepH:4,gold:0,chest:[],equip:{weapon:null,helm:null,armor:null,boots:null},
   tasks:[],quota:Object.assign({},QUOTA_DEF),shop:DEFAULT_SHOP.map(x=>({...x})),history:[],
   runs:[],uid:1,offset:0,lastDate:null,report:null,summary:null,at:0};
- s.tasks=poolsToTasks(s,DEFAULT_POOLS);newRun(s);return s;
+ s.tasks=poolsToTasks(s,DEFAULT_POOLS).concat(oathsToTasks(s));s.oquota=Object.assign({},OQUOTA_DEF);newRun(s);return s;
 }
 function migrate(s){
  if(!s)return newState();
@@ -431,6 +458,17 @@ function migrate(s){
   s.report=(s.report||[]).concat(['Обновление 0.10 — задания-карточки.','Пулы заданий стали списком карточек: у каждой сложность и два флажка — 💼 «только по будням» и 🔁 «привычка» (выпадает каждый день, занимая место первой). Список — на вкладке «Задания», кнопка «Все задания».',
    'В настройках появились крутилки: сколько тривиальных, лёгких и сложных заданий выпадает в день. Действуют со следующего дня.','Рука при 6+ картах раскладывается в два ряда. Журнал на экране боя — две строки, нажмите, чтобы открыть весь.']);
   s.migrated=1;}
+ if(s.v<10){s.v=10;
+  if(!s.tasks.some(t=>t.oath))s.tasks=s.tasks.concat(oathsToTasks(s));s.oquota=clampOQ(s.oquota);
+  for(const t of s.tasks)if(AM_TASKS.has(t.n))t.am=1;
+  if(s.run){for(const t of s.run.tasks||[])if(AM_TASKS.has(t.n))t.am=1;
+   for(const e of s.run.enemies||[]){const nn=ENEMY_RENAME[e.n];if(nn){e.n=nn;for(const k in ENEMIES){const tp=ENEMIES[k].find(x=>x.n===nn);if(tp){e.e=tp.e;e.ic=tp.ic;}}}}}
+  s.report=(s.report||[]).concat(['Обновление 0.11 — клятвы, утренние задания, новые враги.',
+   '⚖️ Клятвы — новая категория заданий-запретов («без сладкого» и т.п.). Каждый день выпадает несколько (крутилки в ⚙️). Вечером, после 21:00, жмёте «Сдержал» и получаете награду, как за задание той же сложности. Не подтвердили до ночи — в сброс ложится проклятие.',
+   'Проклятия за клятвы нельзя разыграть, они работают 2 ночи в руке и исчезают: Гниль, Сожаление, Долг, Боль, Хрупкость, Малодушие, Неуклюжесть.',
+   '🌅 Утренние задания видны только до 12:00, потом пропадают из списка. Флажок — в карточке задания.',
+   'Враги теперь фэнтезийные: кобольды, минотавры, мимики, вождь орков. Особенности те же, баланс не менялся.']);
+  s.migrated=1;}
  return s;
 }
 function uid(s){return 'u'+(s.uid++);}
@@ -446,7 +484,7 @@ function maxHp(s){return BASE_HP+fx(s).maxHp+((s.run&&s.run.bonusHp)||0);}
 function spawn(s,tier,sick){
  const t=TIER[tier],tp=pick(ENEMIES[tier]),d=s.run.day,v=0.9+Math.random()*0.2;
  const hp=Math.round(t.hp*hpMult(d)*v);
- return {n:tp.n,e:tp.e,tier,p:tp.p,pi:rnd(tp.p.length),hp,maxHp:hp,atk:Math.round(t.atk*atkMult(d)),str:0,block:0,stun:false,sick:!!sick,tr:tp.tr||null,vuln:0,weak:0,mangle:0,intent:null,dead:0};
+ return {n:tp.n,e:tp.e,ic:tp.ic,tier,p:tp.p,pi:rnd(tp.p.length),hp,maxHp:hp,atk:Math.round(t.atk*atkMult(d)),str:0,block:0,stun:false,sick:!!sick,tr:tp.tr||null,vuln:0,weak:0,mangle:0,intent:null,dead:0};
 }
 function setIntent(e){
  const c=e.p[e.pi%e.p.length];e.pi++;const a=e.atk;
@@ -475,9 +513,10 @@ function drawCards(s,n){const r=s.run;let k=0;
 /* Задания дня: по квоте на уровень; сначала привычки (если их больше квоты — случайные из них), потом случайные остальные.
    «По будням» в субботу и воскресенье не выпадают. s._dayDate — дата генерируемого дня (ставит sync при прокрутке ночей). */
 function genTasks(s){const out=[],d=s._dayDate||today(s),q=clampQuota(s.quota);
- for(const r of ['c','u','r']){const el=(s.tasks||[]).filter(t=>t.r===r&&eligible(s,t,d));
-  const list=shuffle(el.filter(t=>t.hab)).concat(shuffle(el.filter(t=>!t.hab))).slice(0,q[r]);
-  for(const t of list)out.push({n:t.n,r,done:0,tid:t.id,wd:t.wd?1:0,hab:t.hab?1:0});}
+ const oq=clampOQ(s.oquota);
+ for(const oath of [0,1])for(const r of ['c','u','r']){const el=(s.tasks||[]).filter(t=>t.r===r&&!t.oath===!oath&&eligible(s,t,d));
+  const list=shuffle(el.filter(t=>t.hab)).concat(shuffle(el.filter(t=>!t.hab))).slice(0,(oath?oq:q)[r]);
+  for(const t of list)out.push({n:t.n,r,done:0,tid:t.id,wd:t.wd?1:0,hab:t.hab?1:0,am:t.am?1:0,oath:oath});}
  return out;}
 function log(s,t){s.run.log.unshift(t);if(s.run.log.length>40)s.run.log.length=40;}
 
@@ -498,7 +537,9 @@ function startDay(s){
  for(const e of r.enemies)if(e.tr==='guard')for(const o of r.enemies)if(o!==e)o.block+=Math.ceil(e.atk*0.8);
  if(f.mVuln)for(const e of r.enemies)e.vuln+=f.mVuln;
  const hv=habitSum(r,'mVulnAll');if(hv)for(const e of r.enemies)e.vuln+=hv;
- drawCards(s,HAND+f.hand+habitSum(r,'mDraw'));
+ const cl=[];for(const k of ['draw','discard'])for(const c of r[k].filter(x=>x.id==='ocClumsy')){r[k].splice(r[k].indexOf(c),1);cl.push(c);}
+ r.hand.push(...cl);
+ drawCards(s,Math.max(0,HAND+f.hand+habitSum(r,'mDraw')-cl.length));
  r.tasks=genTasks(s);
  r.event=drawEvent(s);
 }
@@ -517,6 +558,12 @@ function night(s){
  lines.push(...killCheck(s));
  if(r.plating){r.block+=r.plating;lines.push(`🪨 Stone Armor: +${r.plating} блока`);}
  if(f.nightBlk&&r.block===0){r.block+=f.nightBlk;lines.push(`💠 Броня: +${f.nightBlk} блока`);}
+ for(const c of r.hand.filter(x=>CARDS[x.id].oc)){
+  if(c.id==='ocDecay'){const u=hitPlayer(s,3);taken+=u;lines.push(`🦠 Гниль: −${u} HP`);}
+  if(c.id==='ocRegret'){const u=hitPlayer(s,r.hand.length);taken+=u;lines.push(`😞 Сожаление (${r.hand.length} карт в руке): −${u} HP`);}
+  if(c.id==='ocDebt'){const g=Math.min(s.gold,10);s.gold-=g;lines.push(`🧾 Долг: −${g} золота`);}
+  c.n--;}
+ {const gone=r.hand.filter(x=>CARDS[x.id].oc&&x.n<=0);if(gone.length){r.hand=r.hand.filter(x=>!gone.includes(x));lines.push('Проклятие исчерпано: '+gone.map(x=>CARDS[x.id].n).join(', '));}}
  for(const e of r.enemies){
   if(e.stun){e.stun=0;lines.push(`${e.e} ${e.n} приходит в себя`);continue;}
   const it=e.intent||{k:'A',n:e.atk,h:1};
@@ -530,7 +577,9 @@ function night(s){
  }
  lines.push(...killCheck(s));
  r.discard.push(...r.hand);r.hand=[];
- const missed=r.tasks.filter(t=>!t.done).length;if(missed)lines.push(`Сгорело невыполненных заданий: ${missed}`);
+ const missed=r.tasks.filter(t=>!t.done&&!t.oath).length;if(missed)lines.push(`Сгорело невыполненных заданий: ${missed}`);
+ /* Клятва без «Сдержал» к ночи → проклятие в сброс. Только за день, когда приложение открывали (не за пропущенные ночи). */
+ if(!s._unseen)for(const t of r.tasks.filter(t=>t.oath&&!t.done)){const cu=inst(s,pick(OATH_CURSES));r.discard.push(cu);lines.push(`⚖️ Клятва не подтверждена («${t.n}»): ${CARDS[cu.id].e} ${CARDS[cu.id].n} в сброс`);}
  if(r.dare){if(mom(r)>=r.dare.n){s.gold+=r.dare.g;r.goldEarned+=r.dare.g;lines.push(`🎯 Вызов дня выполнен: +${r.dare.g} золота`);}else lines.push('🎯 Вызов дня не выполнен — ничего страшного');}
  if(mom(r)>=STREAK_MIN){r.streak=(r.streak||0)+1;lines.push(`🔥 Серия: ${days(r.streak)}`);}
  else{if(r.streak)lines.push(`🔥 Серия прервалась (${days(r.streak)})`);r.streak=0;
@@ -564,6 +613,7 @@ function dmgTo(s,e,d){
 function gainBlock(s,n,card){
  const r=s.run;let v=n+(card?fx(s).dex:0);if(v<=0)return 0;
  if(card&&r.pw.unmov&&!r.unmovDone){v*=2;r.unmovDone=1;}
+ if(card&&inHand(r,'ocFrail'))v=Math.floor(v*Math.pow(0.75,inHand(r,'ocFrail')));
  r.block+=v;
  if(r.pw.blkDmg){const live=r.enemies.filter(e=>e.hp>0);if(live.length)dmgTo(s,pick(live),r.pw.blkDmg);}
  return v;
@@ -609,7 +659,7 @@ function canPlay(s,c){const r=s.run,d=stats(c);
  if(d.mid&&r.burned<d.mid)return `${d.n}: нужно ${d.mid} сожжённых карт за забег (сейчас ${r.burned})`;
  if(d.pact&&r.burnT<d.pact)return `${d.n}: нужно ${d.pact} сожжённых карт за сегодня (сейчас ${r.burnT})`;
  return null;}
-function blkPreview(s,c){if(!s)return null;const d=stats(c);if(!d.blk)return null;let v=d.blk+fx(s).dex;if(s.run.pw.unmov&&!s.run.unmovDone)v*=2;return v;}
+function blkPreview(s,c){if(!s)return null;const d=stats(c);if(!d.blk)return null;let v=d.blk+fx(s).dex;if(s.run.pw.unmov&&!s.run.unmovDone)v*=2;const fr=inHand(s.run,'ocFrail');if(fr)v=Math.floor(v*Math.pow(0.75,fr));return v;}
 function atkPreview(s,c,tgt){
  const r=s.run,d=stats(c),f=fx(s);if(d.t!=='atk'||d.fiend)return null;
  let base=d.dmg||0;if(d.bs)base+=r.block;if(d.pst)base+=d.pst*(strikeCount(s));if(d.ash)base+=d.ash*r.burnT;if(c.rmp)base+=c.rmp;
@@ -620,7 +670,7 @@ function atkPreview(s,c,tgt){
  if(d.momMul)base+=Math.max(d.momMin||0,d.momMul*m);
  if(d.sPer)base+=Math.min(d.sCap||99,d.sPer*(r.streak||0));
  if(d.perfect&&hard>=2)base=d.perfect;
- return base+r.str+f.str+r.next+streakBonus(r);
+ const wk=inHand(r,'ocWeak'),tot=base+r.str+f.str+r.next+streakBonus(r);return wk?Math.floor(tot*Math.pow(0.75,wk)):tot;
 }
 function autoPlay(s,c){playCard(s,c,null);}
 function playTop(s,n){const r=s.run;
@@ -671,7 +721,7 @@ function resolve(s,c,d,tgt){
   if(d.tear)hits=1+r.hpT;
   if(d.thrash){const a=burnFromHand(s,1,x=>CARDS[x.id].t==='atk');if(a.length)base+=stats(a[0]).dmg||0;}
   if(d.fiend){const all=r.hand.splice(0);for(const x of all)burn(s,x);base=d.fiend;hits=all.length;}
-  const per=base+r.str+f.str+extra+streakBonus(r);
+  let per=base+r.str+f.str+extra+streakBonus(r);const wk=inHand(r,'ocWeak');if(wk)per=Math.floor(per*Math.pow(0.75,wk));
   let firstB=(!r.first&&f.first)?f.first:0;r.first=1;
   const vm=vulnMul(s),vulnAt=new Map();let dealt=0;
   const hitOne=e=>{if(e.hp<=0)return;if(!vulnAt.has(e))vulnAt.set(e,e.vuln>0);let v=per+firstB;firstB=0;if(vulnAt.get(e))v=Math.floor(v*vm);dealt+=dmgTo(s,e,v);};
@@ -695,7 +745,7 @@ function resolve(s,c,d,tgt){
  if(d.rwUp)r.rwUp=(r.rwUp||0)+d.rwUp;
  if(d.chal)r.chal=Math.max(r.chal||0,d.chal);
  if(d.mentor)r.ups+=d.mentor;
- if(d.feat){const used=new Set(r.tasks.map(x=>x.n));const dd=today(s),pool=(s.tasks||[]).filter(t=>t.r==='r'&&!used.has(t.n)&&eligible(s,t,dd));if(pool.length){const t=pick(pool);r.tasks.push({n:t.n,r:'r',done:0,feat:d.feat,tid:t.id,wd:t.wd?1:0});}}
+ if(d.feat){const used=new Set(r.tasks.map(x=>x.n));const dd=today(s),pool=(s.tasks||[]).filter(t=>t.r==='r'&&!t.oath&&!used.has(t.n)&&eligible(s,t,dd));if(pool.length){const t=pick(pool);r.tasks.push({n:t.n,r:'r',done:0,feat:d.feat,tid:t.id,wd:t.wd?1:0});}}
  if(d.coBlk&&m>=5){gainBlock(s,d.coBlk,1);drawCards(s,1+f.drawPlus);}
  if(d.vulnAll)for(const e of r.enemies)applyVuln(s,e,d.vulnAll);
  if(d.dblVuln&&tgt)tgt.vuln*=2;
@@ -733,12 +783,16 @@ function play(s,hi,ti){
  if(d.tg&&!tgt)return 'Выберите цель';
  r.hand.splice(hi,1);r.depth=0;
  playCard(s,c,tgt);
+ const pn=inHand(r,'ocPain');if(pn)loseHp(s,pn);
  const k=killCheck(s);for(const e of r.enemies)e.bounty=0;return k;
 }
 function rollCard(w,except){const tot=Object.values(w).reduce((a,b)=>a+b,0);let x=Math.random()*tot;
  for(const [k,v] of Object.entries(w)){if((x-=v)<0){const ids=REWARD_IDS.filter(id=>CARDS[id].r===k&&!except.includes(id));return ids.length?pick(ids):null;}}return null;}
 function completeTask(s,i){
- const r=s.run,t=r.tasks[i];if(!t||t.done||r.pending)return null;t.done=1;
+ const r=s.run,t=r.tasks[i];if(!t||t.done||r.pending)return null;
+ if(t.oath&&!oathOpen(s))return [`Клятву подтверждают вечером, после ${OATH_H}:00`];
+ if(t.am&&!isMorning(s))return ['Утро закончилось — это задание уже не отметить'];
+ t.done=1;
  const g={str:0,blk:0,hp:0,chg:0,lock:0};
  /* lock: эффект за задание, который честно не откатить (заряды, улучшения, урон врагам) — тогда «Отменить» недоступно. */
  if(r.pw.taskChg||r.pw.aggro||(r.pw.taskHp&&(r.pw.hpDmg||r.pw.hpStr))||(r.pw.taskBlk&&r.pw.blkDmg))g.lock=1;
@@ -802,7 +856,7 @@ function diffDays(a,b){const pa=a.split('-').map(Number),pb=b.split('-').map(Num
 function sync(s){
  const t=today(s);if(!s.lastDate){s.lastDate=t;return [];}
  const n=Math.min(40,diffDays(s.lastDate,t));if(n<=0)return [];
- const all=[];for(let i=0;i<n;i++){s._dayDate=addDays(s.lastDate,i+1);all.push(...night(s));}delete s._dayDate;
+ const all=[];for(let i=0;i<n;i++){s._dayDate=addDays(s.lastDate,i+1);if(i>0)s._unseen=1;all.push(...night(s));}delete s._dayDate;delete s._unseen;
  s.lastDate=t;if(all.length)s.report=all;return all;
 }
 const PW = {taskStr:n=>`за каждое задание +${n} силы`,taskBlk:n=>`за каждое задание +${n} блока`,taskHp:n=>`за каждое задание −${n} HP`,taskChg:n=>`за каждое задание +${n} использования выбранной карте`,
@@ -949,7 +1003,7 @@ const EVENTS = {
 function drawEvent(s){if(!s.evBag||!s.evBag.length)s.evBag=shuffle(Object.keys(EVENTS));return s.evBag.pop();}
 function resolveEvent(s,i){const r=s.run;const ev=EVENTS[r.event];if(!ev){r.event=null;return '';}
  const o=ev.opts[i];if(!o||(o.can&&!o.can(s)))return '';const msg=o.fx(s);r.event=null;const line=`${ev.e} ${ev.n}: ${msg}`;log(s,line);return line;}
-return {QUOTA,QUOTA_DEF,clampQuota,tid,isWeekend,EVENTS,resolveEvent,TRAITS,RUN_DAYS,BOSS_DAYS,CARDS,GEAR,SLOTS,TIER,TASK_RW,REWARD_IDS,CURSES,newState,newRun,night,play,completeTask,take,undo,canUndo,canPlay,canUp,openPick,deckPick,allCards,buy,equip,bossFight,bossTomorrow,abandon,sync,today,nextNight,migrate,cardText,intentText,incoming,stats,fx,maxHp,startDay,pwText,habitText,mom,isMorning,days,baseUses,weakMul,upgrade};
+return {QUOTA,QUOTA_DEF,clampQuota,OQUOTA,clampOQ,OATH_H,oathOpen,isMorning,OATH_CURSES,tid,isWeekend,EVENTS,resolveEvent,TRAITS,RUN_DAYS,BOSS_DAYS,CARDS,GEAR,SLOTS,TIER,TASK_RW,REWARD_IDS,CURSES,newState,newRun,night,play,completeTask,take,undo,canUndo,canPlay,canUp,openPick,deckPick,allCards,buy,equip,bossFight,bossTomorrow,abandon,sync,today,nextNight,migrate,cardText,intentText,incoming,stats,fx,maxHp,startDay,pwText,habitText,mom,isMorning,days,baseUses,weakMul,upgrade};
 })();
 </script>
 
@@ -959,6 +1013,9 @@ const $=id=>document.getElementById(id);
 const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const KEY='kolodadel.v1';
 const TYPE={atk:'Атака',skl:'Навык',pow:'Талант',curse:'Проклятие'};
+/* Пиксель-арт: art/px/<имя>.png (64×64, без фона). Список готовых файлов обновляет art/px/update_art.py; нет файла — остаётся эмодзи. */
+const ART=new Set(/*ART*/["berserk","card_anger","card_armaments","card_backlog","card_barricade","card_bash","card_bludgeon","card_bodyslam","card_bonusround","card_boomerang","card_bounty","card_breather","card_bully","card_burnpact","card_catchbreath","card_challenge","card_checklist","card_climax","card_coffee","card_colossus","card_crossoff","card_cruelty","card_dash","card_defend","card_demon","card_dismantle","card_distraction","card_dominate","card_earlybird","card_earlyriser","card_earlystrike","card_fatigue","card_feat","card_feed","card_feelnopain","card_fiendfire","card_flamebarrier","card_flow","card_goldenhands","card_habitc","card_hardlesson","card_headbutt","card_hemo","card_impervious","card_incentive","card_inflame","card_ironstreak","card_ironwave","card_juggernaut","card_mangle","card_mentor","card_moltenfist","card_morningplan","card_mritual","card_ocClumsy","card_ocDebt","card_ocDecay","card_ocFrail","card_ocPain","card_ocRegret","card_ocWeak","card_offering","card_perfectday","card_pillage","card_pommel","card_pressure","card_procrast","card_promise","card_rage","card_rampage","card_routine","card_setup","card_shrug","card_snowball","card_steadypace","card_stonearmor","card_strike","card_taunt","card_thunderclap","card_tireless","card_trance","card_tremble","card_truegrit","card_twin","card_unbroken","card_unrelenting","card_uppercut","card_vicious","card_wallofchores","card_warmup","card_whirlwind","deathknight","direwolf","harpy","imp","kobold","lich","mimic","minotaur","mycon","ogre","orcchief","shaman","skelshield","slime","troll","wisp","wyvern","zombie"]/*/ART*/);
+function artImg(name,fb){return ART.has(name)?`<img class="px" src="art/px/${name}.png" alt="">`:fb;}
 let S=null, ui={tab:'battle',sel:-1,hint:'',modal:null,hero:false}, cloud='local', saveT=null, writing=false, dirty=false;
 
 /* Синхронизация через секретный GitHub Gist. Токен (только scope gist) и id гиста — в localStorage устройства, не в коде.
@@ -1011,11 +1068,11 @@ const nightH=()=>S.sleepH==null?4:S.sleepH;
 /* ⟦сейчас|база⟧ → число, зелёное если выше базы, красное если ниже (база −1 — без базы, всегда зелёное) */
 const liveNums=t=>t.replace(/⟦(-?\d+)\|(-?\d+)⟧/g,(m,v,b)=>+b<0?`<b class="buff">${v}</b>`:+v>+b?`<b class="buff">${v}</b>`:`<b class="nerf">${v}</b>`);
 function cardHTML(c,attr,cls,live){const d=G.CARDS[c.id];const n=c.n!=null?c.n:G.baseUses(c.id);
- const uses=d.unpl?'✖':(c.cp||d.x)?'1':n;
+ const uses=d.unpl?(d.oc?n:'✖'):(c.cp||d.x)?'1':n;
  const ty=(d.habit?'Уклад':TYPE[d.t]||'')+(c.cp?' · копия':d.x?' · одноразовая':'');
  const why=live&&S.run.hand.includes(c)?G.canPlay(S,c):null;
  return `<button class="card t-${d.t} r-${d.r}${c.up?' up':''}${why?' no':''}${cls||''}" ${attr||''} aria-label="${esc(d.n)}"><span class="frame"></span><span class="uses" title="Использований осталось">${uses}</span>
- <span class="cn">${esc(d.n)}${c.up?'+':''}</span><span class="art">${d.e}</span><span class="ty">${ty}</span><span class="tx"><span>${liveNums(esc(G.cardText(c,live?S:null)))}</span></span></button>`;}
+ <span class="cn">${esc(d.n)}${c.up?'+':''}</span><span class="art">${artImg('card_'+c.id,d.e)}</span><span class="ty">${ty}</span><span class="tx"><span>${liveNums(esc(G.cardText(c,live?S:null)))}</span></span></button>`;}
 
 function foeHTML(e,i,tg){const ch=[];
  if(e.vuln)ch.push(`<span class="chip" title="Уязвимость: получает больше урона">🎯${e.vuln}</span>`);
@@ -1025,7 +1082,7 @@ function foeHTML(e,i,tg){const ch=[];
  if(e.sick)ch.push('<span class="chip" title="Новичок: пришёл сегодня, этой ночью бьёт вполсилы">🐣</span>');
  if(e.tr&&G.TRAITS[e.tr])ch.push(`<span class="chip" title="${esc(G.TRAITS[e.tr].d)}">${esc(G.TRAITS[e.tr].l)}</span>`);
  return `<div class="foe ${e.tier}${tg?' tgt':''}" data-f="${i}" ${tg?'role="button" tabindex="0"':''} title="${esc(e.n)} · ${esc(G.TIER[e.tier].l)}">
- <div class="intent">${esc(G.intentText(e,S))}</div><div class="em">${e.e}</div><div class="nm">${esc(e.n)}</div>
+ <div class="intent">${esc(G.intentText(e,S))}</div><div class="em">${e.ic?artImg(e.ic,e.e):e.e}</div><div class="nm">${esc(e.n)}</div>
  <div class="hpb">${e.block?`<span class="blk">🛡${e.block}</span>`:''}<i style="width:${Math.max(0,e.hp/e.maxHp*100)}%"></i><b>${Math.max(0,e.hp)}/${e.maxHp}</b></div>
  ${ch.length?`<div class="chips">${ch.join('')}</div>`:''}</div>`;}
 
@@ -1065,23 +1122,28 @@ function layoutHand(){const h=$('hand');if(!h)return;const r=S.run,n=r.hand.leng
   el.style.transform=`translateX(${k*step}px) translateY(${k*k*1.4-(i===ui.sel?22:0)}px) rotate(${k*spread}deg)`;el.style.zIndex=i===ui.sel?50:i+1;});}
 
 const TL={c:'Тривиальные',u:'Лёгкие',r:'Сложные'};
-function badges(t){return (t.hab?'<span class="badge" title="Привычка: выпадает каждый день">🔁 привычка</span>':'')+(t.wd?'<span class="badge" title="Только по будням">💼 будни</span>':'');}
+function badges(t){return (t.oath?'<span class="badge" title="Клятва: подтвердить вечером">⚖️ клятва</span>':'')+(t.am?'<span class="badge" title="Только утром, до 12:00">🌅 утро</span>':'')+(t.hab?'<span class="badge" title="Привычка: выпадает каждый день">🔁 привычка</span>':'')+(t.wd?'<span class="badge" title="Только по будням">💼 будни</span>':'');}
 function libHTML(){const q=(ui.tq||'').toLowerCase(),f=ui.tf||'all';
- const groups=['c','u','r'].filter(k=>f==='all'||f===k).map(k=>{const list=S.tasks.filter(t=>t.r===k&&(!q||t.n.toLowerCase().includes(q)));
-  return `<section class="sec"><h2>${TL[k]} <span class="sub">${list.length}</span></h2><div class="tasks">${list.map(t=>`<button class="tli r-${t.r}" data-edit="${t.id}"><span class="nm">${esc(t.n)}</span>${badges(t)}</button>`).join('')||'<p class="sub">Нет заданий.</p>'}</div></section>`;}).join('');
+ const sets=f==='oath'?['c','u','r'].map(k=>[k,1]):['c','u','r'].filter(k=>f==='all'||f===k).map(k=>[k,0]).concat(f==='all'?['c','u','r'].map(k=>[k,1]):[]);
+ const groups=sets.map(([k,o])=>{const list=S.tasks.filter(t=>t.r===k&&!t.oath===!o&&(!q||t.n.toLowerCase().includes(q)));if(o&&!list.length)return '';
+  return `<section class="sec"><h2>${o?'⚖️ Клятвы — '+TL[k].toLowerCase():TL[k]} <span class="sub">${list.length}</span></h2><div class="tasks">${list.map(t=>`<button class="tli r-${t.r}" data-edit="${t.id}"><span class="nm">${esc(t.n)}</span>${badges(t)}</button>`).join('')||'<p class="sub">Нет заданий.</p>'}</div></section>`;}).join('');
  const nh=S.tasks.filter(t=>t.hab).length,nw=S.tasks.filter(t=>t.wd).length;
  return `<div class="row" style="margin:0 0 8px"><button class="btn pri" data-edit="new">＋ Новое задание</button></div>
  <input type="search" id="tq" placeholder="Поиск по заданиям" value="${esc(ui.tq||'')}" aria-label="Поиск по заданиям">
- <div class="seg" style="margin-top:8px">${[['all','Все'],['c','Трив.'],['u','Лёгк.'],['r','Сложн.']].map(([k,l])=>`<button class="${f===k?'on':''}" data-tf="${k}">${l}</button>`).join('')}</div>
+ <div class="seg" style="margin-top:8px">${[['all','Все'],['c','Трив.'],['u','Лёгк.'],['r','Сложн.'],['oath','⚖️']].map(([k,l])=>`<button class="${f===k?'on':''}" data-tf="${k}">${l}</button>`).join('')}</div>
  <p class="note" style="margin-top:0">Всего ${S.tasks.length} · 🔁 привычек ${nh} · 💼 по будням ${nw}. Изменения действуют со следующего дня.</p>${groups}`;}
+function taskRow(t,i){const o=t.oath,lock=o&&!t.done&&!G.oathOpen(S);
+ return `<div class="task r-${t.r}${t.done?' done':''}"><span class="nm">${esc(t.n)}<br><span class="sub">${t.feat?'🏆 подвиг · выбор из редких':G.TASK_RW[t.r].l}</span> ${badges(t)}</span>${t.done?(G.canUndo(S,i)?`<button class="btn" data-undo="${i}" aria-label="Отменить">↩</button>`:'<span class="sub">✓</span>'):`<button class="btn pri" data-task="${i}"${lock?' disabled':''}>${o?'Сдержал':'Готово'}</button>`}</div>`;}
 function tasksHTML(){if(ui.tv==='lib')return `<div class="pad"><div class="seg"><button data-tv="today">Сегодня</button><button class="on" data-tv="lib">Все задания</button></div>${libHTML()}</div>`;
- const r=S.run,nh=nightH(),done=r.tasks.filter(t=>t.done).length;
+ const r=S.run,nh=nightH(),done=r.tasks.filter(t=>t.done).length,oaths=r.tasks.map((t,i)=>t.oath?i:-1).filter(i=>i>=0),amGone=G.isMorning(S)?0:r.tasks.filter(t=>t.am&&!t.done).length;
  const toks=(r.ups?`<button class="btn pri" data-act="upg">⬆️ Улучшить карту · ${r.ups}</button>`:'')+(r.rms?`<button class="btn pri" data-act="rm">✂️ Удалить карту · ${r.rms}</button>`:'')+(r.chg.length?`<button class="btn pri" data-act="chg">🔋 Зарядить карту: +${r.chg[0]}${r.chg.length>1?' (ещё '+(r.chg.length-1)+')':''}</button>`:'');
  const mods=[r.chal?(r.chal>1?'задание на уровень выше':'тривиальное как лёгкое'):'',r.rwUp?'редкость выше'+(r.rwUp>1?' ×'+r.rwUp:''):'',r.rwN?'выбор из '+r.rwN:''].filter(Boolean);
  return `<div class="pad"><div class="seg"><button class="on" data-tv="today">Сегодня</button><button data-tv="lib">Все задания</button></div><h2>Задания на сегодня <span class="sub">выполнено ${done} из ${r.tasks.length} · сгорают в ${hh(nh)}, через ${left()}</span></h2>
  ${toks?`<div class="row" style="margin:0 0 8px">${toks}</div>`:''}
  ${mods.length?`<div class="powers" style="margin:0 0 8px"><b>Следующая награда:</b> ${mods.join(' · ')}</div>`:''}
- <div class="tasks">${r.tasks.map((t,i)=>`<div class="task r-${t.r}${t.done?' done':''}"><span class="nm">${esc(t.n)}<br><span class="sub">${t.feat?'🏆 подвиг · выбор из редких':G.TASK_RW[t.r].l}</span> ${badges(t)}</span>${t.done?(G.canUndo(S,i)?`<button class="btn" data-undo="${i}" aria-label="Отменить">↩</button>`:'<span class="sub">✓</span>'):`<button class="btn pri" data-task="${i}">Готово</button>`}</div>`).join('')||'<p class="sub">Заданий на сегодня нет — добавьте их в «Все задания».</p>'}</div>
+ <div class="tasks">${r.tasks.map((t,i)=>t.oath||(t.am&&!t.done&&!G.isMorning(S))?'':taskRow(t,i)).join('')||'<p class="sub">Заданий на сегодня нет — добавьте их в «Все задания».</p>'}</div>
+ ${amGone?`<p class="note">🌅 Утро прошло: ${amGone} утренн. задание(й) пропало.</p>`:''}
+ ${oaths.length?`<section class="sec"><h2>⚖️ Клятвы <span class="sub">${G.oathOpen(S)?'вечер — подтвердите, что сдержали':'«Сдержал» откроется в '+G.OATH_H+':00'}</span></h2><div class="tasks">${oaths.map(i=>taskRow(r.tasks[i],i)).join('')}</div><p class="note">Не подтвердите до ночи — в сброс ляжет проклятие.</p></section>`:''}
  ${r.log.length?`<section class="sec"><h2>Журнал</h2><div class="log">${r.log.slice(0,10).map(l=>`<div>${esc(l)}</div>`).join('')}</div></section>`:''}</div>`;}
 
 function shopHTML(){return `<div class="pad"><h2>Лавка отдыха <span class="price">🪙 ${S.gold}</span></h2><div class="list">${S.shop.map((x,i)=>`<div class="li"><span class="nm">${esc(x.n)}</span><span class="price">${x.p}</span><button class="btn pri" data-buy="${i}" ${S.gold<x.p?'disabled':''}>Взять</button></div>`).join('')}</div>
@@ -1094,6 +1156,8 @@ function cfgHTML(){const nh=nightH();
  <p class="note">В это время враги бьют, невыполненные задания сгорают и начинается новый день. До этого часа можно отмечать задания и играть карты.</p>
  <section class="sec"><h2>Заданий в день</h2><p class="note">Сколько заданий каждого уровня выпадет на следующий день. Сначала занимают места 🔁 привычки, задания 💼 «по будням» в выходные не выпадают. Сами задания — на вкладке «Задания» → «Все задания».</p>
  ${['c','u','r'].map(k=>{const [a,b]=G.QUOTA[k],q=G.clampQuota(S.quota);return `<div class="qrow"><label for="q_${k}">${TL[k]}</label><output id="o_${k}">${q[k]}</output><input type="range" id="q_${k}" min="${a}" max="${b}" step="1" value="${q[k]}"></div>`;}).join('')}
+ <h2 style="margin-top:14px">⚖️ Клятв в день</h2>
+ ${['c','u','r'].map(k=>{const [a,b]=G.OQUOTA[k],q=G.clampOQ(S.oquota);return `<div class="qrow"><label for="oq_${k}">${TL[k]}</label><output id="oo_${k}">${q[k]}</output><input type="range" id="oq_${k}" min="${a}" max="${b}" step="1" value="${q[k]}"></div>`;}).join('')}
  <label for="ps">Лавка отдыха: «название | цена»</label><textarea id="ps">${esc(S.shop.map(x=>x.n+' | '+x.p).join('\n'))}</textarea>
  <div class="row"><button class="btn pri" data-act="savecfg">Сохранить</button></div><p class="note">Крутилки действуют со следующего дня; текущий забег не перезапускается.</p></section>
  <section class="sec"><h2>Синхронизация</h2>${sy.tok?`<p class="note" id="foot"></p><p class="note" id="sydiag"></p><div class="row"><button class="btn" data-act="gpull">↻ Обновить сейчас</button><button class="btn red" data-act="gunsync">Отключить</button></div>`
@@ -1140,19 +1204,21 @@ function renderModal(){
  else if(r.pending){const p=r.pending;
   h=`<h3>Награда</h3><p class="sub">${esc(p.task)} · ${G.TASK_RW[p.r].l}. Выберите одну карту — она сразу ляжет в руку.</p><div class="cardrow">${p.cards.map(id=>cardHTML({id,up:0},`data-take="${id}"`,'')).join('')}</div>
   ${G.canUndo(S,p.ti)?`<div class="choices"><button class="btn" data-undo="${p.ti}">↩ Нажал по ошибке — отменить</button></div>`:''}`;}
- else if(ui.edit){const t=ui.edit==='new'?{n:'',r:'c',wd:0,hab:0}:S.tasks.find(x=>x.id===ui.edit);
+ else if(ui.edit){const t=ui.edit==='new'?{n:'',r:'c',wd:0,hab:0,am:0,oath:ui.tf==='oath'?1:0}:S.tasks.find(x=>x.id===ui.edit);
   if(!t){ui.edit=null;}else h=`<h3>${ui.edit==='new'?'Новое задание':'Задание'}</h3>
   <label for="en">Что сделать</label><textarea id="en" style="min-height:80px">${esc(t.n)}</textarea>
   <label>Сложность</label><div class="seg">${['c','u','r'].map(k=>`<label><input type="radio" name="er" value="${k}"${t.r===k?' checked':''}><span>${{c:'Тривиальная',u:'Лёгкая',r:'Сложная'}[k]}</span></label>`).join('')}</div>
   <label class="tgl"><input type="checkbox" id="ewd"${t.wd?' checked':''}><span><b>💼 Только по будням</b><span class="sub">В субботу и воскресенье не выпадает — для рабочих дел.</span></span></label>
   <label class="tgl"><input type="checkbox" id="ehb"${t.hab?' checked':''}><span><b>🔁 Привычка</b><span class="sub">Выпадает каждый день, когда можно: занимает место в квоте первой.</span></span></label>
+  <label class="tgl"><input type="checkbox" id="eam"${t.am?' checked':''}><span><b>🌅 Утреннее</b><span class="sub">Видно только до 12:00, потом пропадает из списка.</span></span></label>
+  <label class="tgl"><input type="checkbox" id="eoa"${t.oath?' checked':''}><span><b>⚖️ Клятва</b><span class="sub">Запрет на день. Выпадает по своей квоте; вечером — «Сдержал», иначе проклятие в сброс.</span></span></label>
   <p class="sub" id="emsg"></p>
   <div class="choices"><button class="btn pri" data-act="tsave">Сохранить</button>${ui.edit!=='new'?'<button class="btn red" data-act="tdel">Удалить</button>':''}<button class="btn" data-act="tcancel">Отмена</button></div>`;}
  if(h);
  else if(ui.modal==='log'){h=`<h3>Журнал</h3><div class="log" style="color:var(--ink)">${r.log.map(l=>`<div>${esc(l)}</div>`).join('')||'<div>Пока пусто.</div>'}</div><div class="choices"><button class="btn pri" data-act="close">Закрыть</button></div>`;}
  else if(r.pick||ui.modal){
   const mode=r.pick||ui.modal;let list;
-  if(mode==='lib'){const ord={s:0,c:1,u:2,r:3,x:4};list=Object.keys(G.CARDS).filter(id=>(G.REWARD_IDS.includes(id)||G.CARDS[id].r==='s'||G.CURSES.includes(id))).sort((a,b)=>ord[G.CARDS[a].r]-ord[G.CARDS[b].r]).map(id=>({id,up:0}));}
+  if(mode==='lib'){const ord={s:0,c:1,u:2,r:3,x:4};list=Object.keys(G.CARDS).filter(id=>(G.REWARD_IDS.includes(id)||G.CARDS[id].r==='s'||G.CURSES.includes(id)||G.OATH_CURSES.includes(id))).sort((a,b)=>ord[G.CARDS[a].r]-ord[G.CARDS[b].r]).map(id=>({id,up:0}));}
   else list=mode==='draw'?r.draw.slice().sort((a,b)=>G.CARDS[a.id].n.localeCompare(G.CARDS[b.id].n)):mode==='discard'?r.discard:G.allCards(S);
   if(mode==='upgrade')list=list.filter(G.canUp);
   const t={upgrade:`Улучшить карту (осталось ${r.ups}) — эффект сильнее и +1 использование`,remove:`Удалить карту из колоды (осталось ${r.rms})`,charge:`Добавить карте ${r.chg[0]||0} использования`,all:'Вся колода',draw:'Колода (порядок скрыт)',discard:'Сброс',lib:'Все карты латника'}[mode];
@@ -1197,7 +1263,7 @@ document.addEventListener('click',ev=>{
  else if(a==='tcancel'){ui.edit=null;render();}
  else if(a==='tsave'){const n=$('en').value.replace(/\s+/g,' ').trim(),rr=(document.querySelector('input[name="er"]:checked')||{}).value||'c';
   if(!n){$('emsg').textContent='Напишите, что сделать.';return;}
-  const o={n,r:rr,wd:$('ewd').checked?1:0,hab:$('ehb').checked?1:0};
+  const o={n,r:rr,wd:$('ewd').checked?1:0,hab:$('ehb').checked?1:0,am:$('eam').checked?1:0,oath:$('eoa').checked?1:0};
   if(ui.edit==='new')S.tasks.unshift(Object.assign({id:G.tid(S)},o));else Object.assign(S.tasks.find(x=>x.id===ui.edit),o);
   ui.edit=null;save();render();}
  else if(a==='tdel'){if(b.dataset.sure){S.tasks=S.tasks.filter(x=>x.id!==ui.edit);ui.edit=null;save();render();}else{b.dataset.sure=1;b.textContent='Точно удалить?';}}
@@ -1210,13 +1276,14 @@ document.addEventListener('click',ev=>{
  else if(a==='gpull'){cloud='wait';renderFoot();refresh();}
  else if(a==='gunsync'){if(b.dataset.sure){sy={};sySave();cloud='local';render();}else{b.dataset.sure=1;b.textContent='Точно отключить?';}}
  else if(a==='savecfg'){const lines=id=>$(id).value.split('\n').map(x=>x.trim()).filter(Boolean);
-  S.quota=G.clampQuota({c:$('q_c').value,u:$('q_u').value,r:$('q_r').value});
+  S.quota=G.clampQuota({c:$('q_c').value,u:$('q_u').value,r:$('q_r').value});S.oquota=G.clampOQ({c:$('oq_c').value,u:$('oq_u').value,r:$('oq_r').value});
   S.shop=lines('ps').map(l=>{const m=l.split('|');return {n:m[0].trim(),p:Math.max(1,parseInt(m[1])||10)};});
   save();b.textContent='Сохранено ✓';}
 });
 document.addEventListener('input',ev=>{const t=ev.target;if(!S)return;
  if(t.id==='tq'){ui.tq=t.value;const pos=t.selectionStart;render();const n=$('tq');if(n){n.focus();n.setSelectionRange(pos,pos);}}
- else if(/^q_[cur]$/.test(t.id)){const o=$('o_'+t.id[2]);if(o)o.textContent=t.value;}});
+ else if(/^q_[cur]$/.test(t.id)){const o=$('o_'+t.id[2]);if(o)o.textContent=t.value;}
+ else if(/^oq_[cur]$/.test(t.id)){const o=$('oo_'+t.id[3]);if(o)o.textContent=t.value;}});
 document.addEventListener('change',ev=>{if(ev.target.id==='sh'&&S){S.sleepH=+ev.target.value;tick();save();}});
 document.addEventListener('keydown',ev=>{if(ev.key==='Enter'){const f=ev.target.closest&&ev.target.closest('[data-f]');if(f)f.click();}
  if(ev.key==='Escape'&&S&&ui.edit){ui.edit=null;render();return;}

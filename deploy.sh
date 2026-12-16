@@ -4,6 +4,8 @@
 set -e
 cd "$(dirname "$0")"
 cp ../deckbuilder/index.html index.html
+# пиксель-арт: только готовые вырезанные 64×64 (без raw/ и preview/)
+mkdir -p art/px && cp ../deckbuilder/art/px/*.png art/px/
 git add -A
 git commit -m "${1:-Update game}
 
